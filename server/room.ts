@@ -4,6 +4,7 @@ import {
   startMakao,
   viewMakao,
   type MakaoGame,
+  type MakaoRules,
 } from "../game/makao";
 import { chooseMakaoMove } from "../game/makao-bot";
 import type { ErrorMessage } from "../i18n/errors";
@@ -91,6 +92,44 @@ function taken(room: Room, name: string) {
   return room.seats.some((s) => s.name.toLowerCase() === name.toLowerCase());
 }
 
+function hasHumanPair(room: Room) {
+  return (
+    room.mode === "friends" &&
+    room.seats.filter((s) => s.key !== null).length >= 2
+  );
+}
+
+function setMakaoRules(room: Room, rules: MakaoRules) {
+  if (rules.stopMakao && !hasHumanPair(room))
+    throw new TableError(
+      "conflict",
+      "Stop Makao needs at least two human players.",
+    );
+  room.rules = rules;
+}
+
+function computerControlled(seat: Seat, now: number) {
+  return seat.key === null || now - seat.lastSeen >= SUBSTITUTE_MS;
+}
+
+// A departure can change the lineup mid-round. Temporary substitutes only
+// close the current opportunity to call Stop, without changing the host's rule.
+function refreshStopMakao(room: Room, now: number) {
+  if (room.rules.kind !== "makao") return;
+  room.rules.stopMakao ??= false;
+  if (room.rules.stopMakao && !hasHumanPair(room)) room.rules.stopMakao = false;
+  const game = room.game;
+  if (game?.kind !== "makao") return;
+  game.stopMakao = room.rules.stopMakao;
+  if (
+    game.missed !== null &&
+    (!game.stopMakao ||
+      computerControlled(room.seats[game.missed], now) ||
+      computerControlled(room.seats[game.turn], now))
+  )
+    game.missed = null;
+}
+
 function addComputer(room: Room, random: Random, autoFilled = false) {
   if (room.seats.length >= MAX_PLAYERS)
     throw new TableError("conflict", "All six seats are taken.");
@@ -164,7 +203,7 @@ export function createRoom(
 ): Room {
   const room: Room = {
     code,
-    rules: command.rules ?? { kind: "stacks" },
+    rules: { kind: "stacks" },
     mode: command.mode,
     seats: [human(command, now)],
     host: 0,
@@ -179,6 +218,7 @@ export function createRoom(
     nextActionAt: 0,
     difficulty: command.difficulty,
   };
+  if (command.rules?.kind === "makao") setMakaoRules(room, command.rules);
   if (command.mode === "solo") {
     for (let i = 0; i < command.bots; i++) addComputer(room, random);
     deal(room, now, random);
@@ -289,7 +329,7 @@ function act(
         "conflict",
         "That action belongs to a different game.",
       );
-    room.rules = action.rules;
+    setMakaoRules(room, action.rules);
   } else if (action.type === "setFillBots") room.fillBots = action.enabled;
   else if (action.type === "addBot") addComputer(room, random);
   else if (action.type === "remove") {
@@ -301,8 +341,7 @@ function act(
 
 function computerTurn(room: Room, now: number) {
   if (!room.game || room.game.phase === "finished") return false;
-  const active = room.seats[room.game.turn];
-  return active.key === null || now - active.lastSeen >= SUBSTITUTE_MS;
+  return computerControlled(room.seats[room.game.turn], now);
 }
 
 export function tableView(room: Room, me: number, now: number): TableView {
@@ -382,6 +421,7 @@ export function updateRoom(
       if (room.host === me)
         room.host = room.seats.findIndex((s) => s.key !== null);
     } else removeSeat(room, me);
+    refreshStopMakao(room, now);
     room.revision++;
     return { write: room.host < 0 ? "delete" : "save", view: null };
   }
@@ -394,6 +434,7 @@ export function updateRoom(
     room.host = me;
     changed = true;
   }
+  refreshStopMakao(room, now);
   if (req.type === "act") {
     if (req.revision !== room.revision)
       throw new TableError(
@@ -416,7 +457,10 @@ export function updateRoom(
     move(room, turn, action, now, random);
     changed = true;
   }
-  if (changed) room.revision++;
+  if (changed) {
+    refreshStopMakao(room, now);
+    room.revision++;
+  }
   return {
     write: changed || heartbeat ? "save" : "none",
     view: tableView(room, me, now),

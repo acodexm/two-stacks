@@ -21,7 +21,7 @@ interface HandProps {
   pick: (c: Card) => void;
   over?: (c: Card | null) => void;
   dragTarget: (s: Stack | null) => void;
-  drop: (card: Card, stack: Stack) => void;
+  drop: (card: Card, stack: Stack) => void | Promise<unknown>;
 }
 type Gesture = {
   id: number;
@@ -103,8 +103,12 @@ export function Hand({
     if (g.dragged) {
       skipClick.current = true;
       const stack = hitStack(e.clientX, e.clientY);
-      if (!cancelled && stack !== null && !disabled) drop(g.card, stack);
-      setDrag(null);
+      const submitted =
+        !cancelled && stack !== null && !disabled ? drop(g.card, stack) : null;
+      // When the server is confirming a direct play, keep the card where it
+      // landed. A cancelled drop or one that needs choices returns immediately.
+      if (submitted) void submitted.finally(() => setDrag(null));
+      else setDrag(null);
       over?.(null);
       dragTarget(null);
     }

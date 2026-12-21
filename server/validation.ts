@@ -43,6 +43,7 @@ const makaoRules = z
     kind: z.literal("makao"),
     jokers: z.boolean().default(false),
     queenBlocks: z.boolean().default(false),
+    stopMakao: z.boolean().default(false),
   })
   .strict();
 const rules = z.discriminatedUnion("kind", [

@@ -76,7 +76,7 @@ type Selection = {
   cards: MakaoCard[];
   suit?: number;
   demand?: number;
-  pending?: MakaoCard;
+  pending?: { play: MakaoCard; dropped: boolean };
   call?: boolean;
   stop?: boolean;
 };
@@ -114,73 +114,85 @@ export function MakaoBoard(props: BoardProps<MakaoView>) {
   // A poll or language change keeps a private selection. A move, including
   // a substitute's turn while this tab was away, always invalidates it.
   const draft = selection.stamp === game.sequence ? selection : empty;
-  const { cards, suit, demand, stop, call, pending } = draft;
+  const { cards, call, pending } = draft;
   const count = cards.length;
   const left = game.hand.length - count;
-  const ready = count === 1 || count === 3 || count === 4;
   const finished = game.phase === "finished";
   const mine = game.turn === table.me && !finished;
   const disabled = !mine || client.busy || client.offline;
   const playable = game.hand.some((c) => canPlayCard(game, c));
   const canDraw = canDrawMakao(game);
   const canPass = game.drew || game.effect?.kind === "skip";
-  const showCall = mine && ready && left === 1;
   const missed = game.missed;
-  const showStop = mine && missed !== null && playable;
+  const showStop = mine && game.stopMakao && missed !== null && playable;
+  const stop = showStop && draft.stop;
   const firstRank = count ? rank(playedFace(cards[0])) : null;
   const matches = (c: Card) => isJoker(c) || rank(c) === firstRank;
+  const matching = game.hand.filter(matches).length;
   const canAdd =
-    !game.drew &&
-    count > 0 &&
-    count < 4 &&
-    game.hand.filter(matches).length >= 3;
+    !game.drew && count > 0 && count < 4 && matching >= 3 && matching > count;
   const isSelected = (c: Card) => cards.some((p) => p.card === c);
   const available = (c: Card) =>
     isSelected(c) || (canAdd && matches(c)) || canPlayCard(game, c);
-  const showOptions = (p: MakaoCard) => setSelection({ ...draft, pending: p });
+  function proposal(next: Selection): MakaoPlay | null {
+    if (next.pending || ![1, 3, 4].includes(next.cards.length)) return null;
+    return {
+      type: "makaoPlay",
+      cards: next.cards,
+      suit: next.suit,
+      demand: next.demand,
+      call: game.hand.length - next.cards.length === 1 && next.call,
+      stop: showStop && next.stop,
+    };
+  }
 
-  function select(p: MakaoCard, choice?: number) {
+  // Only the drop and its required choices can submit a move. A tap, poll
+  // or cancelled picker must leave the selection editable.
+  function select(p: MakaoCard, dropped: boolean, choice?: number) {
+    if (disabled) return;
     const value = rank(playedFace(p));
-    if (canAdd && value === firstRank) {
-      setSelection({
-        ...draft,
-        cards: [...cards, p],
-        pending: undefined,
-        call: false,
-      });
-    } else if ((value === 0 || value === 10) && choice === undefined) {
-      showOptions(p);
-    } else {
-      setSelection({
-        ...empty,
-        cards: [p],
-        stop,
-        suit: value === 0 ? choice : undefined,
-        demand: value === 10 ? choice : undefined,
-      });
+    const append = canAdd && value === firstRank;
+    if (
+      (isJoker(p.card) && p.as === undefined) ||
+      (!append && (value === 0 || value === 10) && choice === undefined)
+    ) {
+      setSelection({ ...draft, pending: { play: p, dropped } });
+      return;
     }
+    const chosen = append ? [...cards, p] : [p];
+    const next: Selection = {
+      ...empty,
+      cards: chosen,
+      stop,
+      call: call && game.hand.length - chosen.length === 1,
+      suit: append ? draft.suit : value === 0 ? choice : undefined,
+      demand: append ? draft.demand : value === 10 ? choice : undefined,
+    };
+    setSelection(next);
+    const action = proposal(next);
+    if (dropped && action) return client.act(action);
   }
 
-  function pick(card: Card) {
-    if (disabled || !available(card)) return;
+  const play = proposal(draft);
+  const ready = !!play;
+  // Give players a chance to call before dragging the penultimate card,
+  // including when a drop will complete a set of three or four.
+  const showCall =
+    mine &&
+    ((ready && left === 1) ||
+      (left === 2 && (count === 0 ? playable : count >= 2 && canAdd)));
+
+  function pick(card: Card, dropped = false) {
+    if (disabled || pending || !available(card)) return;
     sound("card");
-    if (isSelected(card)) {
-      const remaining = cards.filter((p) => p.card !== card);
-      if (remaining.length && canLead(game, playedFace(remaining[0])))
-        setSelection({ ...draft, cards: remaining, call: false });
-      else setSelection({ ...empty, stop });
-    } else if (isJoker(card)) showOptions({ card });
-    else select({ card });
+    if (!isSelected(card)) return select({ card }, dropped);
+    if (dropped) return play ? client.act(play) : undefined;
+    const remaining = cards.filter((p) => p.card !== card);
+    if (remaining.length && canLead(game, playedFace(remaining[0])))
+      setSelection({ ...draft, cards: remaining, call: false });
+    else setSelection({ ...empty, stop });
   }
-  const play: MakaoPlay = {
-    type: "makaoPlay",
-    cards,
-    suit,
-    demand,
-    call,
-    stop,
-  };
-  const upcoming = ready ? effectAfter(game, play) : null;
+  const upcoming = play ? effectAfter(game, play) : null;
   const preview = left > 0 ? m.effectName(upcoming) : "";
   const calling = showCall || showStop;
   const drawCount = game.effect?.kind === "attack" ? game.effect.count : 1;
@@ -204,7 +216,8 @@ export function MakaoBoard(props: BoardProps<MakaoView>) {
       return m.requirements(game.effect, game.top) || t.waitTurn;
     }
     if (count === 2) return m.completeSet;
-    if (showCall && !call) return m.lastCard;
+    if (game.stopMakao && showCall && !call && (left === 1 || !count))
+      return m.lastCard;
     if (showStop && !stop) return m.missed(table.seats[missed].name);
     if (!ready) return advice(game, playable, t);
     if (left === 0 && count > 1) return m.finish;
@@ -249,7 +262,7 @@ export function MakaoBoard(props: BoardProps<MakaoView>) {
           fresh={mine && game.drew ? game.hand.slice(-1) : []}
           pick={pick}
           dragTarget={setTarget}
-          drop={pick}
+          drop={(card) => pick(card, true)}
         />
       </div>
       <footer className="my-row">
@@ -300,9 +313,7 @@ export function MakaoBoard(props: BoardProps<MakaoView>) {
             className="primary commit"
             disabled={disabled || (count ? !ready : !fallback)}
             onClick={() =>
-              void client.act(
-                ready ? play : { type: canPass ? "pass" : "draw" },
-              )
+              void client.act(play ?? { type: canPass ? "pass" : "draw" })
             }
           >
             {primary}
@@ -312,10 +323,10 @@ export function MakaoBoard(props: BoardProps<MakaoView>) {
       </footer>
       {pending && !props.overlay && mine && (
         <MakaoPicker
-          key={pending.as ?? pending.card}
-          pending={pending}
+          key={pending.play.as ?? pending.play.card}
+          pending={pending.play}
           allowed={(c) => (canAdd ? rank(c) === firstRank : canLead(game, c))}
-          select={select}
+          select={(p, choice) => select(p, pending.dropped, choice)}
           cancel={() => setSelection({ ...draft, pending: undefined })}
         />
       )}

@@ -94,6 +94,7 @@ test("five per player, a neutral opener, and exactly three optional jokers per p
         );
         assert.equal(g.effect, null);
         assert.equal(g.queenBlocks, false);
+        assert.equal(g.stopMakao, false);
         checkCards(g, packs, jokers);
         const view = viewMakao(g, 0);
         assert.equal("pile" in view || "deck" in view, false);
@@ -307,10 +308,29 @@ test("every joker face is possible, including functional cards, with physical ID
   assert.equal(set.winner, 0);
 });
 
+test("Stop Makao is off by default, even if an old game recorded a missed call", () => {
+  const g = deal("6H", "8H 9D", "8C 3H");
+  play(g, "8H");
+  assert.equal(g.missed, null);
+  g.missed = 0;
+  const before = structuredClone(g);
+  assert.throws(() => play(g, "8C", { stop: true }), /no missed/);
+  assert.deepEqual(g, before);
+  play(g, "8C", { call: true });
+  assert.equal(g.players[0].hand.length, 1);
+  assert.equal(g.missed, null);
+});
+
 test("a missed call is punishable on the next play only, including after a playable draw", () => {
   const g = deal("6H", "8H 9D", "8C 3H 9S", "KC 5D");
+  g.stopMakao = true;
   play(g, "8H");
   assert.equal(g.missed, 0);
+  for (const difficulty of ["clever", "relaxed"] as const) {
+    const bot = chooseMakaoMove(viewMakao(g, 1), difficulty);
+    assert.equal(bot.type, "makaoPlay");
+    assert.ok(!bot.stop);
+  }
   putOnDeck(g, "8S");
   draw(g);
   play(g, "8S", { stop: true });
@@ -318,6 +338,7 @@ test("a missed call is punishable on the next play only, including after a playa
   assert.equal(g.missed, null);
   assert.throws(() => play(g, "KC", { stop: true }));
   const declared = deal("6H", "8H 9D", "8C 3H");
+  declared.stopMakao = true;
   play(declared, "8H", { call: true });
   assert.throws(() => play(declared, "8C", { stop: true }));
   play(declared, "8C");
@@ -348,7 +369,11 @@ test("bot games finish at every table size with every combination of house rules
       for (let n = 2; n <= 6; n++)
         for (let seed = 1; seed <= 30; seed++) {
           const rng = random(seed * 200 + n);
-          const g = startMakao(n, { kind: "makao", jokers, queenBlocks }, rng);
+          const g = startMakao(
+            n,
+            { ...DEFAULT_MAKAO, jokers, queenBlocks },
+            rng,
+          );
           let steps = 0;
           while (g.phase === "play") {
             assert.ok(

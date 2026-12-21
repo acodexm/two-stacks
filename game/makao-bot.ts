@@ -107,6 +107,5 @@ export function chooseMakaoMove(
         ? prefer(DEMANDS, (n) => kept.filter((c) => rank(c) + 1 === n).length)
         : undefined,
     call: hand.length - best.length === 1,
-    stop: game.missed !== null,
   };
 }

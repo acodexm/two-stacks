@@ -40,7 +40,7 @@ The launcher listens on a private IPv4 address on port 8788. Set `TABLE_HOST` to
 1. Shuffle a standard 52-card deck without jokers. Deal six private cards to each seat. Two face-up cards start the stacks and the rest form a face-down draw pile in the middle.
 2. The first deal of a match has a random starter. In later rounds the player with the most negative score from the previous round starts. Tied starters are chosen at random. Each round starts at zero.
 3. On your turn you may select **Draw 2** once. Drawing is final. Choose any two cards from your hand, including either or both new cards, and put one on each stack.
-4. Drag a card onto a stack, tap a card and a stack in either order, or tap two cards to place them left to right. Check the cost before committing. You can tap a staged card to take it back, swap stacks or undo the selection. **Play cards** commits both placements together.
+4. Drag a card onto each stack. The drop that fills the second stack plays both cards immediately. In a tie-break a single drop plays the card. To preview the score, tap a card and a stack in either order or tap two cards to place them left to right. You can take cards back, swap stacks or undo before choosing **Play cards**.
 5. The first empty hand locks the deck. Players with cards keep playing until all hands are empty. If the stock runs out, keep the visible top of each stack and shuffle the buried cards into a new draw pile.
 6. The score closest to zero wins. If leaders tie, only those players receive two new cards each. The first of them to have emptied their hand leads. Play one card per turn on either stack, without drawing. Keep the scores and repeat for tied leaders until one wins.
 
@@ -58,12 +58,12 @@ Each rank strictly between the two cards on the shortest path costs one point. S
 
 The base game follows the [HoldemShop Makao guide](https://holdemshop.pl/blog/news/makao-zasady-popularnej-gry-karcianej). Deal five cards each and start with a 5–10. A random player leads each round. The first empty hand wins.
 
-- Match rank or suit. Tap or drag one card, or select three or four of a rank in order. Only the first needs to fit. The last becomes the top card. Confirm to play.
+- Match rank or suit. Drop a card on the pile to play immediately, or tap to select and confirm. For an ace, jack or joker, a drop plays as soon as you finish the required choices. To play three or four of a rank, select the cards in order, then drag any selected card to the pile or use **Play cards**. Only the first needs to fit. The last becomes the top card.
 - Draw one instead and play just that card or pass. A mismatch ends the turn automatically.
 - Twos and threes build a draw attack. K♥ adds five against the next player and K♠ targets the previous player. After a response, play continues clockwise from the responder. Fours stack skipped turns. Aces choose a suit, jacks request a rank, and queens are wild outside active effects.
-- Select **Makao!** before confirming a play that leaves one card. The next player can add **Stop Makao!** to their play to penalize a missed call by five cards.
+- Select **Makao!** before dropping or confirming a play that leaves one card. By default, missing the call carries no penalty.
 
-Both house rules start **off**. The host can change either in setup or the lobby.
+All house rules start **off**. Jokers and safe queen are available in setup and the lobby. The host can enable **Stop Makao** in the lobby once at least two humans are seated, even with bots. If a human misses a call, the next player can choose **Stop Makao!** before playing to make them draw five. Only humans can give or receive this penalty. A computer turn closes the opportunity, including when a computer covers an absent player. If fewer than two humans remain at the table, the setting switches off.
 
 | Players at the deal | Decks | Jokers when enabled |
 | --- | ---: | ---: |

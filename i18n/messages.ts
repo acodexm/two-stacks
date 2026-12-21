@@ -66,6 +66,7 @@ function messages(language: Language) {
   const jokers = (n: number) =>
     text(n + " jokers", n === 3 ? "3 jokery" : "6 jokerów");
   const safeQueen = text("Safe queen (Q♠)", "Bezpieczna dama (Q♠)");
+  const stopMakao = "Stop Makao";
   return {
     makao: makaoText(language),
     description: text(
@@ -150,10 +151,20 @@ function messages(language: Language) {
       "Blocks attacks from 2, 3, K♥ and K♠.",
       "Blokuje ataki 2, 3, K♥ i K♠.",
     ),
+    stopMakao,
+    stopNeedsPlayers: text(
+      "Available when another person joins.",
+      "Dostępne, gdy dołączy druga osoba.",
+    ),
+    stopNote: text(
+      "Catch a missed call for a five-card penalty. Bots are exempt.",
+      "Za brak makao można dostać pięć kart. Boty nie biorą w tym udziału.",
+    ),
     makaoOptions: (rules: MakaoRules, seats: number) =>
       [
         rules.jokers && jokers(jokerCount(seats)),
         rules.queenBlocks && safeQueen,
+        rules.stopMakao && stopMakao,
       ]
         .filter(Boolean)
         .join(" · ") || text("Standard rules", "Zasady podstawowe"),
@@ -284,7 +295,10 @@ function messages(language: Language) {
       "Zatwierdź ruch lub dotknij stosu, by cofnąć kartę.",
     ),
     placeOn: (n: number) =>
-      text("Place a card on stack ", "Połóż kartę na stos ") + n + ".",
+      text(
+        "Drop on stack " + n + " to play.",
+        "Upuść kartę na stos " + n + ", by zagrać.",
+      ),
     playSingle: text(
       "Play one card on either stack.",
       "Połóż jedną kartę na dowolny stos.",
@@ -298,8 +312,8 @@ function messages(language: Language) {
       "Dobrano dwie karty. Zagraj po jednej na każdy stos.",
     ),
     pick: text(
-      "Pick a card, then choose a stack.",
-      "Wybierz kartę, a potem stos.",
+      "Drag to both stacks or tap to preview.",
+      "Przeciągnij karty na oba stosy lub dotknij, by sprawdzić wynik.",
     ),
     tieNotice: (n: number) =>
       tie(n) + text(" · One card per turn", " · Jedna karta na turę"),

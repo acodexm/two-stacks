@@ -129,7 +129,7 @@ export const makaoGuides = {
         ],
         [
           "Match rank or suit.",
-          "Tap or drag a card, then confirm. You can play one card or a set of three or four of the same rank. The first must fit. The last stays on top.",
+          "Drag a card onto the pile to play it. For aces, jacks and jokers, finish the choices first. Tap to preview a move or select three or four of one rank. The first must fit and the last stays on top. Drag a selected card or press Play.",
         ],
         [
           "You can draw instead.",
@@ -162,7 +162,11 @@ export const makaoGuides = {
       [
         [
           "One card left?",
-          "Choose Makao! before confirming your play. If you forget, the next player can add Stop Makao! to their play and make you draw five.",
+          "Choose Makao! before dropping or confirming the card that leaves you with one. There’s no penalty unless the host enables Stop Makao.",
+        ],
+        [
+          "Optional Stop Makao",
+          "With at least two people in the lobby, the host can turn this on. If someone forgets to call Makao, the next player can choose Stop Makao! before playing to make them draw five. Bots can neither call Stop nor receive the penalty.",
         ],
         [
           "Empty hand?",
@@ -190,7 +194,7 @@ export const makaoGuides = {
         ],
         [
           "Dopasuj kolor lub wartość.",
-          "Dotknij karty lub przeciągnij ją na stos i zatwierdź ruch. Możesz zagrać jedną kartę albo trzy lub cztery tej samej wartości. Pierwsza musi pasować, ostatnia zostaje na wierzchu.",
+          "Przeciągnij kartę na stos, by ją zagrać. As, walet i joker wymagają dodatkowego wyboru. Dotknięciem możesz sprawdzić ruch lub wybrać trzy albo cztery karty tej samej wartości. Pierwsza musi pasować, ostatnia zostaje na wierzchu. Przeciągnij jedną z wybranych kart lub zatwierdź ruch przyciskiem.",
         ],
         [
           "Możesz też dobrać kartę.",
@@ -223,7 +227,11 @@ export const makaoGuides = {
       [
         [
           "Zostanie Ci jedna karta?",
-          "Przed zatwierdzeniem ruchu wybierz Makao! Jeśli zapomnisz, kolejna osoba może przy swoim zagraniu zgłosić Stop Makao! i dobierzesz pięć kart.",
+          "Wybierz Makao! przed upuszczeniem karty na stos lub zatwierdzeniem ruchu, po którym zostanie Ci jedna karta. Kara za brak zgłoszenia obowiązuje tylko przy włączonej opcji Stop Makao.",
+        ],
+        [
+          "Opcjonalne Stop Makao",
+          "Gospodarz może włączyć tę zasadę, gdy w pokoju są przynajmniej dwie osoby. Jeśli ktoś zapomni o makao, kolejna osoba może przed swoim zagraniem wybrać Stop Makao! Wtedy zapominalski gracz dobiera pięć kart. Boty nie zgłaszają Stop Makao i nie dostają tej kary.",
         ],
         [
           "Nie masz już kart?",

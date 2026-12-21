@@ -319,8 +319,12 @@ export function useCardMotion(
     }
     if (game.kind === "makao" && !reduced) {
       handPoses.current.clear();
-      for (const node of scene.querySelectorAll<HTMLElement>("[data-card]"))
-        handPoses.current.set(Number(node.dataset.card), pose(node));
+      for (const node of scene.querySelectorAll<HTMLElement>("[data-card]")) {
+        // A long hand drags a copy outside the scrolling strip. Its original
+        // stays in the strip and is no longer the start of the landing motion.
+        const from = node.matches(".long-hand .dragging") ? top(0) : node;
+        handPoses.current.set(Number(node.dataset.card), pose(from));
+      }
     }
     if (
       !reduced &&

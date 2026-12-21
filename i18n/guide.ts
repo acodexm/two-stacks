@@ -29,7 +29,7 @@ export const guides: Record<Language, Guide> = {
       ],
       [
         "Play one card on each stack.",
-        "Tap a card and then a stack, or drag it there. Check the points before you confirm both cards.",
+        "Drag a card to each stack. Dropping the second plays both cards immediately. In a tie-break, one drop is enough. Tap instead to preview points, swap cards and confirm.",
       ],
       [
         "Need more options?",
@@ -88,7 +88,7 @@ export const guides: Record<Language, Guide> = {
       ],
       [
         "Zagraj po jednej karcie na każdy stos.",
-        "Dotknij karty, a potem stosu lub przeciągnij kartę na stos. Przed zatwierdzeniem ruchu sprawdź, ile punktów stracisz.",
+        "Przeciągnij po karcie na każdy stos. Upuszczenie drugiej od razu zagrywa obie. W dogrywce wystarczy jedna karta. Możesz też wybrać karty dotknięciem, sprawdzić punkty i zamienić karty miejscami przed zatwierdzeniem.",
       ],
       [
         "Potrzebujesz większego wyboru?",

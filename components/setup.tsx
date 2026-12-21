@@ -159,7 +159,7 @@ function MatchSettings({
   seats,
   rules,
   changeMakao,
-  inLobby = false,
+  humans,
 }: {
   roundLimit: number;
   savingRounds?: boolean;
@@ -170,16 +170,17 @@ function MatchSettings({
   seats: number;
   rules: GameRules;
   changeMakao?: (rules: MakaoRules) => void;
-  inLobby?: boolean;
+  humans?: number;
 }) {
   const { t } = useLanguage();
   const openSeats = MAX_PLAYERS - seats;
   const jokers = t.jokers(jokerCount(fillBots ? MAX_PLAYERS : seats));
-  const fillNote = !inLobby
-    ? t.inviteUntilDeal
-    : openSeats === 0
-      ? t.full
-      : t.botsAtDeal(openSeats);
+  const fillNote =
+    humans === undefined
+      ? t.inviteUntilDeal
+      : openSeats === 0
+        ? t.full
+        : t.botsAtDeal(openSeats);
   if (!changeRounds)
     return (
       <p className="guest-settings" role="status">
@@ -195,6 +196,7 @@ function MatchSettings({
     note: string,
     enabled: boolean,
     change: (enabled: boolean) => void,
+    unavailable = false,
   ) {
     return (
       <label className="rule-toggle">
@@ -207,7 +209,7 @@ function MatchSettings({
           role="switch"
           aria-label={label}
           checked={enabled}
-          disabled={disabled}
+          disabled={disabled || unavailable}
           onChange={(e) => change(e.currentTarget.checked)}
         />
       </label>
@@ -231,6 +233,14 @@ function MatchSettings({
           {toggle(t.safeQueen, t.queenNote, rules.queenBlocks, (queenBlocks) =>
             changeMakao({ ...rules, queenBlocks }),
           )}
+          {humans !== undefined &&
+            toggle(
+              t.stopMakao,
+              humans < 2 ? t.stopNeedsPlayers : t.stopNote,
+              rules.stopMakao,
+              (stopMakao) => changeMakao({ ...rules, stopMakao }),
+              humans < 2,
+            )}
         </fieldset>
       )}
     </div>
@@ -539,7 +549,7 @@ export function Lobby({
           roundLimit={roundLimit}
           savingRounds={!!roundSave}
           fillBots={fillBots}
-          inLobby
+          humans={table.seats.filter((seat) => !seat.bot).length}
           seats={table.seats.length}
           rules={rules}
           changeMakao={

@@ -77,12 +77,28 @@ export async function playTurn(page: Page, cards: Card[], tie = false) {
   if (tie) await pile(page, 1).click();
   else await byCard(page, cards[1]).click();
   await expect(commit(page)).toBeEnabled();
+  return playResponse(page, () => commit(page).click());
+}
+
+export async function dragTurn(page: Page, cards: Card[], tie = false) {
+  await waitToPlay(page);
+  if (!tie) {
+    await byCard(page, cards[0]).dragTo(pile(page, 0));
+    await expect(pile(page, 0)).toHaveClass(/staged/);
+    await expect(commit(page)).toBeDisabled();
+  }
+  return playResponse(page, () =>
+    byCard(page, cards[tie ? 0 : 1]).dragTo(pile(page, 1)),
+  );
+}
+
+async function playResponse(page: Page, submit: () => Promise<void>) {
   const response = page.waitForResponse(
     (r) =>
       r.url().endsWith("/api/table") &&
       r.request().postDataJSON()?.action?.type === "play",
   );
-  await commit(page).click();
+  await submit();
   const result = await response;
   expect(result.ok()).toBe(true);
   const table = (await result.json()) as TableView;

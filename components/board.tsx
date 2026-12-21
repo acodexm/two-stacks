@@ -204,10 +204,17 @@ function StacksBoard({
     setDraftState({ stamp: turnStamp, plan });
   }
 
-  function commit() {
-    if (!ready || disabled) return;
+  function commit(plan: Draft) {
+    const plays = placements(plan);
+    if (disabled || plan.selected !== null || plays.length !== (tie ? 1 : 2))
+      return;
     setHover(null);
-    void client.act({ type: "play", plays: moves });
+    void client.act({ type: "play", plays });
+  }
+  function drop(card: Card, stack: Stack) {
+    const plan = stage(draft, card, stack, tie);
+    update(plan);
+    commit(plan);
   }
   const swap = () =>
     update({
@@ -268,7 +275,7 @@ function StacksBoard({
             pick={(card) => update(pickCard(draft, card, tie))}
             over={setHover}
             dragTarget={setDragTarget}
-            drop={(card, stack) => update(stage(draft, card, stack, tie))}
+            drop={drop}
           />
         ) : (
           <div className="empty-hand">
@@ -315,7 +322,7 @@ function StacksBoard({
             type="button"
             className="primary commit"
             disabled={!ready || disabled || draft.selected !== null}
-            onClick={commit}
+            onClick={() => commit(draft)}
           >
             {tie ? t.playCard : t.playCards}
             {ready && <span>{points(total)}</span>}

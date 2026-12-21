@@ -22,6 +22,8 @@ const polish = {
   "Call Makao when you have one card left.":
     "Zgłoś makao, gdy zostaje Ci jedna karta.",
   "There is no missed Makao call.": "Nikt nie zapomniał zgłosić makao.",
+  "Stop Makao needs at least two human players.":
+    "Do gry ze Stop Makao potrzeba co najmniej dwóch osób.",
   "Play a card or draw first.": "Najpierw zagraj albo dobierz kartę.",
   "You cannot draw now.": "Teraz nie możesz dobrać karty.",
   "The draw pile is locked.": "Talia jest zablokowana.",

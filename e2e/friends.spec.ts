@@ -7,6 +7,7 @@ import {
 import { score, type Card, type Pair } from "../game/cards";
 import {
   button,
+  dragTurn,
   hand,
   join,
   makeRoom,
@@ -135,7 +136,8 @@ test("a copied invite, private hands, a real tie-break, guest refresh and host h
     let firstOut = -1;
     for (const pair of path!) {
       const current = game.turn;
-      game = (await playTurn(players[current].page, pair)).game!;
+      game = (await dragTurn(players[current].page, pair)).game!;
+      expect(game.tops).toEqual(pair);
       if (game.locked && firstOut === -1) {
         firstOut = current;
         for (const p of players)
@@ -150,7 +152,8 @@ test("a copied invite, private hands, a real tie-break, guest refresh and host h
       const actor = players[game.turn];
       await expect.poll(() => actor.view().game!.sequence).toBe(game.sequence);
       await expect(actor.page.locator(".stock")).toBeDisabled();
-      game = (await playTurn(actor.page, actor.view().game!.hand, true)).game!;
+      const play = n === 0 ? dragTurn : playTurn;
+      game = (await play(actor.page, actor.view().game!.hand, true)).game!;
     }
     for (const p of players)
       await expect(p.page.locator(".result")).toContainText("Tie-break");

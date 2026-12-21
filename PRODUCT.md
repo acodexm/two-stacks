@@ -28,6 +28,8 @@ Share the room URL through the device’s share menu or copy it from the lobby. 
 
 Both games support two to six players. A match defaults to four rounds. Show the winner of each round and a running win count for each player. Only round wins determine first place. Offer another full round for everyone or a shared draw if first place is tied.
 
+A drop plays a complete legal move immediately, after any required card choices. Tapping keeps the selection editable until the player confirms.
+
 ### Two Stacks
 
 - Shuffle a 52-card deck without jokers, deal six private cards to each player and start two stacks face up.
@@ -39,8 +41,9 @@ Both games support two to six players. A match defaults to four rounds. Show the
 ### Makao
 
 - Deal five cards per player from one pack at two to four seats or two packs at five to six seats. The first empty hand wins.
-- Show the current request or attack, legal cards, and the result of a proposed play. Allow Makao and Stop Makao calls before confirmation.
-- Start with jokers and safe queen off. Hosts can enable three jokers per pack and let Q♠ block draw attacks independently.
+- Show the current request or attack, legal cards, and the result of a proposed play. Allow players to call Makao before dropping or confirming their cards.
+- Start with jokers, safe queen and Stop Makao off. Hosts can enable three jokers per pack and let Q♠ block draw attacks independently.
+- Allow the host to enable Stop Makao in the lobby with at least two humans. Only humans can call Stop Makao or receive its five-card penalty, even at mixed tables.
 
 ## Product principles
 

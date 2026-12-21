@@ -22,11 +22,13 @@ export type MakaoRules = {
   kind: "makao";
   jokers: boolean;
   queenBlocks: boolean;
+  stopMakao: boolean;
 };
 export const DEFAULT_MAKAO: MakaoRules = {
   kind: "makao",
   jokers: false,
   queenBlocks: false,
+  stopMakao: false,
 };
 export const packCount = (seats: number) => (seats > 4 ? 2 : 1);
 export const jokerCount = (seats: number) => packCount(seats) * 3;
@@ -83,6 +85,7 @@ export interface MakaoGame extends Position {
   phase: "play" | "finished";
   turn: number;
   drew: boolean;
+  stopMakao: boolean;
   missed: number | null;
   winner: number | null;
   events: (MakaoEvent & { id: number })[];
@@ -126,6 +129,7 @@ export function startMakao(
     queenBlocks: rules.queenBlocks,
     phase: "play",
     drew: false,
+    stopMakao: rules.stopMakao,
     missed: null,
     winner: null,
     events: [],
@@ -147,6 +151,7 @@ export function viewMakao(game: MakaoGame, seat: number) {
     phase: game.phase,
     turn: game.turn,
     drew: game.drew,
+    stopMakao: game.stopMakao,
     missed: game.missed,
     winner: game.winner,
     events: game.events,
@@ -324,7 +329,7 @@ function validatePlay(g: MakaoGame, play: MakaoPlay) {
     );
   if (play.call && hand.length - cards.length !== 1)
     throw new RuleError("Call Makao when you have one card left.");
-  if (play.stop && g.missed === null)
+  if (play.stop && (!g.stopMakao || g.missed === null))
     throw new RuleError("There is no missed Makao call.");
 }
 
@@ -385,7 +390,8 @@ export function moveMakao(
   });
   refill(g, random);
   if (move.stop && g.missed !== null) take(g, g.missed, 5, random, true);
-  g.missed = player.hand.length === 1 && !move.call ? seat : null;
+  g.missed =
+    g.stopMakao && player.hand.length === 1 && !move.call ? seat : null;
   g.drew = false;
   if (!player.hand.length) {
     g.phase = "finished";

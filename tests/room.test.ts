@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { commandSchema } from "../server/validation";
 import { execute, ROOM_LIFETIME, type Store } from "../server/service";
 import { TableError, type Room } from "../server/room";
-import type { Action, Command, TableView } from "../game/protocol";
+import { DEFAULT_MAKAO, FACES } from "../game/makao";
+import type { Action, Command, GameRules, TableView } from "../game/protocol";
 
 class MemoryStore implements Store {
   entries = new Map<string, { room: Room; version: number; expires: number }>();
@@ -43,7 +44,7 @@ class MemoryStore implements Store {
 }
 
 const key = (n: number) => String(n).padStart(32, "0");
-const create: Command = {
+const create: Extract<Command, { type: "create" }> = {
   type: "create",
   key: key(1),
   avatar: 0,
@@ -77,11 +78,11 @@ const act = (t: TableView, num: number, action: Action) => ({
   action,
 });
 
-async function setup() {
+async function setup(rules?: GameRules) {
   const store = new MemoryStore();
   const req = async (command: Command, now = 0) =>
     (await execute(store, commandSchema.parse(command), now, () => 0))!;
-  const host = await req(create);
+  const host = await req({ ...create, rules });
   const guest = await req(join(host.code, 2));
   return { store, req, host, guest, code: host.code };
 }
@@ -544,16 +545,18 @@ test("Makao has opt-in rules, validates declarations and rejects cross-game move
     kind: "makao",
     jokers: false,
     queenBlocks: false,
+    stopMakao: false,
   });
   for (const rules of [
     { kind: "makao", jokers: 3 },
     { kind: "makao", queenBlocks: "false" },
+    { kind: "makao", stopMakao: "true" },
     { kind: "stacks", queenBlocks: true },
     { kind: "unknown" },
   ])
     assert.equal(commandSchema.safeParse({ ...create, rules }).success, false);
   const { req, guest } = await setup();
-  const options = { kind: "makao" as const, jokers: true, queenBlocks: true };
+  const options = { ...DEFAULT_MAKAO, jokers: true, queenBlocks: true };
   await assert.rejects(
     req(act(guest, 1, { type: "setMakao", rules: options })),
     /different game/,
@@ -591,14 +594,136 @@ test("Makao has opt-in rules, validates declarations and rejects cross-game move
   );
 });
 
+const stopRules = { ...DEFAULT_MAKAO, stopMakao: true };
+const enableStop = { type: "setMakao" as const, rules: stopRules };
+
+test("the host needs a second human to enable Stop Makao and a bot cannot replace one", async () => {
+  const { req, guest, code } = await setup(DEFAULT_MAKAO);
+  for (const mode of ["solo", "friends"] as const)
+    await assert.rejects(
+      req({ ...create, mode, bots: 1, rules: stopRules }),
+      /two human/,
+    );
+  await assert.rejects(req(act(guest, 2, enableStop)), /host/);
+  let t = await req(act(guest, 1, { type: "addBot" }));
+  t = await req(act(t, 1, enableStop));
+  assert.deepEqual(t.rules, stopRules);
+  t = await req(act(t, 1, { type: "remove", seat: 1 }));
+  assert.deepEqual(t.rules, DEFAULT_MAKAO);
+  await assert.rejects(req(act(t, 1, enableStop)), /two human/);
+  t = await req(join(code, 3));
+  assert.deepEqual(t.rules, DEFAULT_MAKAO);
+  await req(act(t, 1, enableStop));
+  await req(leave(code, 3));
+  assert.deepEqual((await req(sync(code, 1))).rules, DEFAULT_MAKAO);
+});
+
+async function missedCall(third: "human" | "bot") {
+  const { store, req, guest, code } = await setup(DEFAULT_MAKAO);
+  let t = await req(act(guest, 1, enableStop));
+  t = await req(
+    third === "human" ? join(code, 3) : act(t, 1, { type: "addBot" }),
+  );
+  t = await req(act(t, 1, { type: "deal" }));
+  const g = store.entries.get(code)!.room.game!;
+  assert.equal(g.kind, "makao");
+  assert.equal(g.stopMakao, true);
+  const hands = [
+    [11, 5],
+    [24, 6],
+    [37, 7],
+  ];
+  g.players.forEach((p, i) => (p.hand = hands[i]));
+  g.top = 8;
+  g.pile = [g.top];
+  g.deck = FACES.filter((c) => c !== g.top && !hands.flat().includes(c));
+  t = await req(act(t, 1, { type: "makaoPlay", cards: [{ card: 11 }] }));
+  assert.equal(t.game?.kind, "makao");
+  assert.equal(t.game.missed, 0);
+  const stop = act(t, 2, {
+    type: "makaoPlay",
+    cards: [{ card: 24 }],
+    stop: true,
+  });
+  return { req, t, code, stop };
+}
+
+test("only consecutive human turns can give a Stop Makao penalty at a mixed table", async () => {
+  const { req, code, stop } = await missedCall("bot");
+  const t = await req(stop);
+  assert.equal(t.game?.kind, "makao");
+  assert.deepEqual(
+    t.game.players.map((p) => p.count),
+    [6, 1, 2],
+  );
+  assert.equal(t.game.turn, 2);
+  assert.equal(t.game.missed, null);
+  const after = await req(sync(code, 2), 1500);
+  assert.equal(after.game?.kind, "makao");
+  assert.equal(after.game.turn, 0);
+  assert.equal(after.game.players[1].count, 1);
+  assert.equal(after.game.missed, null);
+  await assert.rejects(
+    req(act(after, 1, { type: "makaoPlay", cards: [{ card: 5 }], stop: true })),
+    /no missed/,
+  );
+});
+
+test("a departing target clears the missed call and the last human loses the option", async () => {
+  const { req, code } = await missedCall("human");
+  await req(leave(code, 1));
+  const t = await req(sync(code, 2));
+  assert.deepEqual(t.rules, stopRules);
+  assert.equal(t.game?.kind, "makao");
+  assert.equal(t.game.missed, null);
+  await assert.rejects(
+    req(act(t, 2, { type: "makaoPlay", cards: [{ card: 24 }], stop: true })),
+    /no missed/,
+  );
+  await req(leave(code, 3));
+  const alone = await req(sync(code, 2));
+  assert.deepEqual(alone.rules, DEFAULT_MAKAO);
+  assert.equal(alone.game?.kind, "makao");
+  assert.equal(alone.game.stopMakao, false);
+});
+
+test("a temporary substitute can neither call Stop Makao nor take the penalty", async () => {
+  const { req, code, stop } = await missedCall("human");
+  await assert.rejects(req(stop, 61000), /no missed/);
+  const covered = await req(sync(code, 1), 61000);
+  assert.equal(covered.game?.kind, "makao");
+  assert.deepEqual(covered.rules, stopRules);
+  assert.equal(covered.game.turn, 2);
+  assert.equal(covered.game.players[0].count, 1);
+  assert.equal(covered.game.missed, null);
+});
+
+test("old Makao rooms resume with Stop Makao off and no outstanding penalty", async () => {
+  const { req, code, guest, store } = await setup(DEFAULT_MAKAO);
+  const dealt = await req(act(guest, 1, { type: "deal" }));
+  const room = store.entries.get(code)!.room;
+  assert.equal(room.game?.kind, "makao");
+  Reflect.deleteProperty(room.rules, "stopMakao");
+  Reflect.deleteProperty(room.game, "stopMakao");
+  room.game.missed = 1;
+  const t = await req(sync(code, 1));
+  assert.deepEqual(t.rules, DEFAULT_MAKAO);
+  assert.deepEqual(t.game, dealt.game);
+});
+
 test("players share Makao settings, private deals, rematches and lobby resets", async () => {
   const store = new MemoryStore();
   const req = async (command: Command, now = 0) =>
     (await execute(store, commandSchema.parse(command), now, () => 0))!;
-  const rules = { kind: "makao" as const, jokers: true, queenBlocks: true };
+  const rules = {
+    ...DEFAULT_MAKAO,
+    jokers: true,
+    queenBlocks: true,
+    stopMakao: true,
+  };
   let t = await req({
     ...create,
-    rules: { ...rules, jokers: false, queenBlocks: false },
+    rules: DEFAULT_MAKAO,
     roundLimit: 1,
   });
   const code = t.code;
@@ -681,7 +806,7 @@ test("solo Makao bots, next rounds and old saved Two Stacks rooms use the right 
   for (let bots = 1; bots <= 5; bots++) {
     const soloStore = new MemoryStore();
     const random = () => 0.9;
-    const rules = { kind: "makao" as const, jokers: true, queenBlocks: false };
+    const rules = { ...DEFAULT_MAKAO, jokers: true };
     const t: TableView = (await execute(
       soloStore,
       { ...create, mode: "solo", bots, rules },
