@@ -204,3 +204,54 @@ test("six isolated browser sessions play to the same result and refuse a seventh
     await Promise.all(contexts.map((c) => c.close()));
   }
 });
+
+test("manual invite, concurrent departure and reconnect preserve the right guest's hand", async ({
+  browser,
+  baseURL,
+}) => {
+  const contexts: BrowserContext[] = [];
+  try {
+    const host = await openPlayer(browser, baseURL, contexts);
+    const departing = await openPlayer(browser, baseURL, contexts);
+    const guest = await openPlayer(browser, baseURL, contexts, true);
+    // Plain HTTP on a LAN may have neither clipboard API nor copy permission.
+    await host.page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", { value: undefined });
+      document.execCommand = () => false;
+    });
+    const link = await makeRoom(host.page, "Gwen");
+    await button(host.page, "Copy link").click();
+    await expect(host.page.getByLabel("Invite link")).toHaveValue(link);
+    await join(departing.page, link, "Reed");
+    await join(guest.page, link, "Juniper");
+    await expect(host.page.locator(".lobby-players li")).toHaveCount(3);
+    await button(host.page, "Remove Reed").click();
+    await expect(button(host.page, "Remove player")).toBeVisible();
+    await quit(departing.page);
+    await expect(button(host.page, "Remove player")).toHaveCount(0);
+    await expect(host.page.locator(".lobby-players li")).toHaveCount(2);
+    await expect(host.page.locator(".lobby-players")).toContainText("Juniper");
+    await button(host.page, "Start game").click();
+    await expect(hand(guest.page)).toHaveCount(6);
+    const before = await hand(guest.page).evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("data-card")),
+    );
+    await guest.page.context().setOffline(true);
+    await expect(guest.page.locator(".network")).toContainText("Reconnecting");
+    await expect(hand(guest.page).first()).toBeDisabled();
+    await guest.page.context().setOffline(false);
+    await expect(guest.page.locator(".network")).toHaveCount(0);
+    expect(
+      await hand(guest.page).evaluateAll((nodes) =>
+        nodes.map((node) => node.getAttribute("data-card")),
+      ),
+    ).toEqual(before);
+    await quit(host.page);
+    await expect.poll(() => guest.view().host).toBe(guest.view().me);
+    await expect.poll(() => guest.view().seats[0].bot).toBe(true);
+    await quit(guest.page);
+    expect([host, departing, guest].flatMap((p) => p.errors)).toEqual([]);
+  } finally {
+    await Promise.all(contexts.map((c) => c.close()));
+  }
+});
