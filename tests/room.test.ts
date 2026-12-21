@@ -247,7 +247,7 @@ test("solo rooms deal immediately, disallow joins and respect bot delay", async 
   assert.equal(advanced!.revision, solo.revision + 1);
 });
 
-test("rematches remember wins and start with the player most behind, then the host can reopen the lobby", async () => {
+test("the next round remembers wins and starts with the player most behind, then the host can reopen the lobby", async () => {
   const { req, guest, code, store } = await setup();
   let view = await req(act(guest, 1, { type: "deal" }));
   for (let round = 1; round <= 2; round++) {
@@ -282,7 +282,235 @@ test("rematches remember wins and start with the player most behind, then the ho
   const lobby = await req(act(view, 1, { type: "lobby" }));
   assert.equal(lobby.game, null);
   assert.equal(lobby.seats.length, 2);
+  assert.equal(lobby.round, 0);
+  assert.deepEqual(lobby.results, []);
+  assert.ok(lobby.seats.every((s) => s.wins === 0));
   assert.equal(store.entries.size, 1);
+});
+
+test("default four rounds, validated count, and only the host can edit the lobby", async () => {
+  const { req, guest, code } = await setup();
+  assert.equal(guest.roundLimit, 4);
+  assert.equal(guest.fillBots, false);
+  for (const roundLimit of [-1, 0, 1.5, 21, "3", null]) {
+    assert.equal(
+      commandSchema.safeParse({ ...create, roundLimit }).success,
+      false,
+    );
+    assert.equal(
+      commandSchema.safeParse({
+        ...act(guest, 1, { type: "deal" }),
+        action: { type: "setRounds", roundLimit },
+      }).success,
+      false,
+    );
+  }
+  assert.equal(
+    commandSchema.safeParse({ ...create, fillBots: "yes" }).success,
+    false,
+  );
+  await assert.rejects(
+    req(act(guest, 2, { type: "setRounds", roundLimit: 6 })),
+    /host/,
+  );
+  await assert.rejects(
+    req(act(guest, 2, { type: "setFillBots", enabled: true })),
+    /host/,
+  );
+  const changed = await req(
+    act(guest, 1, { type: "setRounds", roundLimit: 20 }),
+  );
+  assert.equal((await req(sync(code, 2))).roundLimit, 20);
+  const dealt = await req(act(changed, 1, { type: "deal" }));
+  assert.equal(dealt.seats.length, 2);
+  await assert.rejects(
+    req(act(dealt, 1, { type: "setRounds", roundLimit: 4 })),
+    /underway/,
+  );
+  await assert.rejects(
+    req(act(dealt, 1, { type: "setFillBots", enabled: true })),
+    /underway/,
+  );
+  await assert.rejects(req(act(dealt, 1, { type: "extraRound" })), /not tied/);
+  await assert.rejects(req(act(dealt, 1, { type: "rematch" })), /Finish/);
+});
+
+test("auto-fill waits for the deal and frees only automatic seats on return to the lobby", async () => {
+  const { req, guest, code } = await setup();
+  let t = await req(act(guest, 1, { type: "setFillBots", enabled: true }));
+  t = await req(act(t, 1, { type: "addBot" }));
+  const manualBot = t.seats[2].name;
+  t = await req(join(code, 3));
+  assert.equal(t.fillBots, true);
+  assert.equal(t.seats.length, 4);
+  t = await req(act(t, 1, { type: "deal" }));
+  assert.equal(t.seats.length, 6);
+  assert.equal(t.seats.filter((s) => s.bot).length, 3);
+  assert.equal(new Set(t.seats.map((s) => s.name)).size, 6);
+  assert.equal(t.game!.deckCount, 14);
+  for (let step = 0; step < 120; step++) {
+    const now = step * 3000;
+    for (const id of [1, 2, 3]) t = await req(sync(code, id), now);
+    if (t.game!.phase === "finished") break;
+    const idx = t.game!.turn;
+    if (t.seats[idx].bot) continue;
+    const id = [1, 2, 0, 3][idx];
+    t = await req(sync(code, id), now);
+    const [a, b] = t.game!.hand;
+    t = await req(
+      act(t, id, {
+        type: "play",
+        plays: t.game!.tiebreak
+          ? [{ stack: 0, card: a }]
+          : [
+              { stack: 0, card: a },
+              { stack: 1, card: b },
+            ],
+      }),
+      now,
+    );
+  }
+  assert.equal(t.results.length, 1);
+  const lobby = await req(act(t, 1, { type: "lobby" }), 125000);
+  assert.equal(lobby.seats.length, 4);
+  assert.equal(lobby.seats[2].name, manualBot);
+  assert.equal(lobby.fillBots, true);
+  assert.equal(lobby.round, 0);
+  assert.deepEqual(lobby.results, []);
+  assert.ok(lobby.seats.every((s) => s.wins === 0));
+});
+
+test("a host alone can opt into six seats at creation, and solo always respects the selected bot count", async () => {
+  const store = new MemoryStore();
+  const room = (await execute(store, {
+    ...create,
+    roundLimit: 1,
+    fillBots: true,
+  }))!;
+  assert.equal(room.seats.length, 1);
+  const dealt = (await execute(store, act(room, 1, { type: "deal" })))!;
+  assert.equal(dealt.roundLimit, 1);
+  assert.equal(dealt.seats.length, 6);
+  assert.ok(dealt.seats.slice(1).every((s) => s.bot));
+  const solo = (await execute(store, {
+    ...create,
+    mode: "solo",
+    bots: 2,
+    fillBots: true,
+    roundLimit: 3,
+  }))!;
+  assert.equal(solo.seats.length, 3);
+  assert.equal(solo.roundLimit, 3);
+  assert.equal(solo.fillBots, false);
+});
+
+// Give the chosen player a decisive starting margin to test a specific
+// match ordering. All hands are dealt and played through the normal API.
+async function series(roundLimit: number, players = 2) {
+  const { req, store, code, guest } = await setup();
+  let table = guest;
+  for (let id = 3; id <= players; id++) table = await req(join(code, id));
+  table = await req(act(table, 1, { type: "setRounds", roundLimit }));
+  async function finish(winner: number, penalty = 100, extra = false) {
+    table = await req(act(table, 1, { type: extra ? "extraRound" : "deal" }));
+    assert.equal(table.matchResult, null);
+    assert.ok(table.game!.players.every((p) => p.count === 6 && p.score === 0));
+    const game = store.entries.get(code)!.room.game!;
+    game.players.forEach((p, i) => {
+      if (i !== winner) p.score = -penalty;
+    });
+    while (table.game!.phase !== "finished") {
+      const current = table.game!.turn + 1;
+      const [a, b] = (await req(sync(code, current))).game!.hand;
+      table = await req(
+        act(table, current, {
+          type: "play",
+          plays: [
+            { stack: 0, card: a },
+            { stack: 1, card: b },
+          ],
+        }),
+      );
+    }
+    assert.equal(table.results.at(-1)?.winner, winner);
+    assert.equal(
+      table.seats.reduce((n, s) => n + s.wins, 0),
+      table.round,
+    );
+    return table;
+  }
+  return { finish, req, code };
+}
+
+test("a match counts round wins only, never adds penalties, and resets cleanly for a rematch", async () => {
+  const { finish, req, code } = await series(3);
+  const first = await finish(0);
+  const second = await finish(0);
+  assert.equal(
+    second.matchResult,
+    null,
+    "play the chosen number even after a decisive lead",
+  );
+  const final = await finish(1, 1000);
+  assert.deepEqual(final.results, [
+    { round: 1, winner: 0 },
+    { round: 2, winner: 0 },
+    { round: 3, winner: 1 },
+  ]);
+  assert.deepEqual(
+    final.seats.map((s) => s.wins),
+    [2, 1],
+  );
+  assert.ok(final.game!.players[0].score < -900);
+  assert.deepEqual(final.matchResult, { leaders: [0], offerExtra: false });
+  assert.deepEqual((await req(sync(code, 2))).matchResult, final.matchResult);
+  await assert.rejects(req(act(final, 1, { type: "deal" })), /complete/);
+  await assert.rejects(req(act(final, 1, { type: "extraRound" })), /not tied/);
+  await assert.rejects(req(act(final, 2, { type: "rematch" })), /host/);
+  const reset = await req(act(final, 1, { type: "rematch" }));
+  assert.equal(reset.round, 1);
+  assert.equal(reset.roundLimit, 3);
+  assert.equal(reset.match, first.match + 1);
+  assert.deepEqual(
+    reset.seats.map((s) => s.wins),
+    [0, 0],
+  );
+  assert.deepEqual(reset.results, []);
+  assert.equal(reset.matchResult, null);
+});
+
+test("a tied match offers full extra rounds for everyone as often as needed", async () => {
+  const { finish, req } = await series(2, 3);
+  await finish(0);
+  const tied = await finish(1, 1000);
+  assert.deepEqual(tied.matchResult, { leaders: [0, 1], offerExtra: true });
+  await assert.rejects(req(act(tied, 2, { type: "extraRound" })), /host/);
+  await assert.rejects(req(act(tied, 1, { type: "rematch" })), /Finish/);
+  await assert.rejects(req(act(tied, 1, { type: "deal" })), /complete/);
+  const again = await finish(2, 100, true);
+  assert.equal(again.round, 3);
+  assert.deepEqual(again.matchResult, { leaders: [0, 1, 2], offerExtra: true });
+  const end = await finish(0, 100, true);
+  assert.equal(end.round, 4);
+  assert.equal(end.roundLimit, 2);
+  assert.deepEqual(end.matchResult, { leaders: [0], offerExtra: false });
+  assert.deepEqual(
+    end.seats.map((s) => s.wins),
+    [2, 1, 1],
+  );
+});
+
+test("the host can accept a draw and stale requests cannot undo that decision", async () => {
+  const { finish, req, code } = await series(2);
+  await finish(0);
+  const tied = await finish(1);
+  await assert.rejects(req(act(tied, 2, { type: "finishDraw" })), /host/);
+  const draw = await req(act(tied, 1, { type: "finishDraw" }));
+  assert.deepEqual(draw.matchResult, { leaders: [0, 1], offerExtra: false });
+  assert.deepEqual((await req(sync(code, 2))).matchResult, draw.matchResult);
+  await assert.rejects(req(act(tied, 1, { type: "extraRound" })), /changed/);
+  await assert.rejects(req(act(draw, 1, { type: "extraRound" })), /not tied/);
+  assert.equal((await req(act(draw, 1, { type: "rematch" }))).round, 1);
 });
 
 test("unused rooms expire and room creation cleans them up", async () => {

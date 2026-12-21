@@ -15,7 +15,11 @@ export const ANIMALS = [
 ] as const;
 export const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const NAME_LIMIT = 16;
+export const DEFAULT_ROUNDS = 4;
+export const MAX_ROUNDS = 20;
 export type Profile = { name: string; avatar: number };
+export type RoundWin = { round: number; winner: number };
+export type MatchResult = { leaders: number[]; offerExtra: boolean };
 export type PublicSeat = Profile & {
   bot: boolean;
   away: boolean;
@@ -28,7 +32,12 @@ export type TableView = {
   me: number;
   host: number;
   seats: PublicSeat[];
+  match: number;
   round: number;
+  roundLimit: number;
+  fillBots: boolean;
+  results: RoundWin[];
+  matchResult: MatchResult | null;
   difficulty: Difficulty;
   game: GameView | null;
   botWait: number | null;
@@ -40,6 +49,11 @@ export type Action =
   | { type: "addBot" }
   | { type: "remove"; seat: number }
   | { type: "deal" }
+  | { type: "setRounds"; roundLimit: number }
+  | { type: "setFillBots"; enabled: boolean }
+  | { type: "extraRound" }
+  | { type: "finishDraw" }
+  | { type: "rematch" }
   | { type: "lobby" };
 
 export type Command = { key: string } & (
@@ -48,6 +62,8 @@ export type Command = { key: string } & (
       mode: "solo" | "friends";
       bots: number;
       difficulty: Difficulty;
+      roundLimit?: number;
+      fillBots?: boolean;
     } & Profile)
   | ({ type: "join"; code: string } & Profile)
   | { type: "sync"; code: string }

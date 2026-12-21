@@ -4,6 +4,7 @@ import {
   ANIMALS,
   cleanName,
   CODE_ALPHABET,
+  MAX_ROUNDS,
   NAME_LIMIT,
   type Command,
 } from "../game/protocol";
@@ -35,6 +36,7 @@ const profile = {
     ),
 };
 
+const roundLimit = z.number().int().min(1).max(MAX_ROUNDS);
 const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("draw") }),
   z.object({
@@ -50,6 +52,11 @@ const action = z.discriminatedUnion("type", [
       .max(2),
   }),
   z.object({ type: z.literal("deal") }),
+  z.object({ type: z.literal("setRounds"), roundLimit }),
+  z.object({ type: z.literal("setFillBots"), enabled: z.boolean() }),
+  z.object({ type: z.literal("extraRound") }),
+  z.object({ type: z.literal("finishDraw") }),
+  z.object({ type: z.literal("rematch") }),
   z.object({ type: z.literal("addBot") }),
   z.object({
     type: z.literal("remove"),
@@ -74,6 +81,8 @@ export const commandSchema: z.ZodType<Command> = z.discriminatedUnion("type", [
       .min(0)
       .max(MAX_PLAYERS - 1),
     difficulty: z.enum(["relaxed", "clever"]),
+    roundLimit: roundLimit.optional(),
+    fillBots: z.boolean().optional(),
   }),
   z.object({ type: z.literal("join"), ...table, ...profile }),
   z.object({ type: z.literal("sync"), ...table }),

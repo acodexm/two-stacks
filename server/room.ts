@@ -2,10 +2,13 @@ import { chooseMove, type Difficulty } from "../game/bot";
 import { MAX_PLAYERS } from "../game/cards";
 import {
   ANIMALS,
+  DEFAULT_ROUNDS,
   type Action,
   type Command,
   type ErrorKind,
+  type MatchResult,
   type Profile,
+  type RoundWin,
   type TableView,
 } from "../game/protocol";
 import {
@@ -47,13 +50,19 @@ interface Seat extends Profile {
   lastSeen: number;
   wins: number;
   previous: number;
+  autoFilled?: boolean;
 }
 
 export interface Room {
   code: string;
   mode: "solo" | "friends";
   revision: number;
+  match: number;
   round: number;
+  roundLimit: number;
+  fillBots: boolean;
+  results: RoundWin[];
+  drawAccepted: boolean;
   host: number;
   seats: Seat[];
   game: Game | null;
@@ -72,7 +81,7 @@ function taken(room: Room, name: string) {
   return room.seats.some((s) => s.name.toLowerCase() === name.toLowerCase());
 }
 
-function addComputer(room: Room, random: Random) {
+function addComputer(room: Room, random: Random, autoFilled = false) {
   if (room.seats.length >= MAX_PLAYERS)
     throw new TableError("conflict", "All six seats are taken.");
   const available = ANIMALS.map((_, i) => i).filter(
@@ -91,7 +100,30 @@ function addComputer(room: Room, random: Random) {
     lastSeen: 0,
     key: null,
     wins: 0,
+    autoFilled,
   });
+}
+
+// A round is worth exactly one win, including any tie-breaks within it.
+// The previous score only determines the starter for the next deal.
+function matchResult(room: Room): MatchResult | null {
+  if (room.game?.phase !== "finished" || room.round < room.roundLimit)
+    return null;
+  const best = Math.max(...room.seats.map((s) => s.wins));
+  const leaders = room.seats.flatMap((s, i) => (s.wins === best ? [i] : []));
+  return { leaders, offerExtra: leaders.length > 1 && !room.drawAccepted };
+}
+
+function resetMatch(room: Room) {
+  room.game = null;
+  room.match++;
+  room.round = 0;
+  room.results = [];
+  room.drawAccepted = false;
+  for (const seat of room.seats) {
+    seat.wins = 0;
+    seat.previous = 0;
+  }
 }
 
 function deal(room: Room, now: number, random: Random) {
@@ -100,6 +132,9 @@ function deal(room: Room, now: number, random: Random) {
       "conflict",
       "Finish this round before dealing another.",
     );
+  // Friends can join every open seat until the host actually starts.
+  if (!room.game && room.fillBots)
+    while (room.seats.length < MAX_PLAYERS) addComputer(room, random, true);
   room.game = startGame(
     room.seats.map((s) => s.previous),
     random,
@@ -120,7 +155,12 @@ export function createRoom(
     seats: [human(command, now)],
     host: 0,
     revision: 1,
+    match: 1,
     round: 0,
+    roundLimit: command.roundLimit ?? DEFAULT_ROUNDS,
+    fillBots: command.mode === "friends" && !!command.fillBots,
+    results: [],
+    drawAccepted: false,
     game: null,
     nextActionAt: 0,
     difficulty: command.difficulty,
@@ -148,6 +188,7 @@ function move(
     now + (game.tiebreak > stage ? 2600 : action.type === "draw" ? 1050 : 1550);
   if (game.winner !== null) {
     room.seats[game.winner].wins++;
+    room.results.push({ round: room.round, winner: game.winner });
     room.seats.forEach((s, i) => (s.previous = game.players[i].score));
   }
 }
@@ -170,16 +211,39 @@ function act(
     return move(room, seat, action, now, random);
   if (seat !== room.host)
     throw new TableError("conflict", "Only the host can do that.");
-  if (action.type === "deal") return deal(room, now, random);
+  const result = matchResult(room);
+  if (action.type === "deal") {
+    if (result)
+      throw new TableError("conflict", "All scheduled rounds are complete.");
+    return deal(room, now, random);
+  }
+  if (action.type === "extraRound" || action.type === "finishDraw") {
+    if (!result?.offerExtra)
+      throw new TableError("conflict", "The match is not tied for first.");
+    if (action.type === "extraRound") return deal(room, now, random);
+    room.drawAccepted = true;
+    return;
+  }
+  if (action.type === "rematch") {
+    if (!result || result.offerExtra)
+      throw new TableError("conflict", "Finish this match first.");
+    resetMatch(room);
+    return deal(room, now, random);
+  }
   if (room.mode !== "friends")
     throw new TableError("conflict", "This is a solo game.");
   if (action.type === "lobby" && room.game?.phase === "finished") {
-    room.game = null;
+    // A changed lineup must never inherit another player's round wins.
+    resetMatch(room);
+    // Automatic seats are always appended after the lobby's original seats.
+    room.seats = room.seats.filter((s) => !s.autoFilled);
     return;
   }
   if (room.game)
     throw new TableError("conflict", "The round is already underway.");
-  if (action.type === "addBot") addComputer(room, random);
+  if (action.type === "setRounds") room.roundLimit = action.roundLimit;
+  else if (action.type === "setFillBots") room.fillBots = action.enabled;
+  else if (action.type === "addBot") addComputer(room, random);
   else if (action.type === "remove") {
     if (!room.seats[action.seat] || action.seat === seat)
       throw new TableError("conflict", "Choose another seat.");
@@ -200,7 +264,12 @@ export function tableView(room: Room, me: number, now: number): TableView {
     revision: room.revision,
     host: room.host,
     me,
+    match: room.match,
     round: room.round,
+    roundLimit: room.roundLimit,
+    fillBots: room.fillBots,
+    results: room.results,
+    matchResult: matchResult(room),
     difficulty: room.difficulty,
     seats: room.seats.map(({ name, avatar, key, lastSeen, wins }) => ({
       name,
@@ -226,6 +295,13 @@ export function updateRoom(
   now: number,
   random: Random = gameRandom,
 ): Update {
+  // Preserve seats and wins in local tables created by the original build.
+  // Only rounds played since the update have a known order.
+  room.match ??= 1;
+  room.roundLimit ??= Math.max(DEFAULT_ROUNDS, room.round);
+  room.fillBots ??= false;
+  room.results ??= [];
+  room.drawAccepted ??= false;
   let me = room.seats.findIndex((seat) => seat.key === req.key);
   let changed = false;
   let heartbeat = false;
