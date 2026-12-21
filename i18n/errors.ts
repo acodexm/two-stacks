@@ -7,8 +7,6 @@ const polish = {
   "This round is over.": "Ta runda już się skończyła.",
   "Wait for your turn.": "Poczekaj na swoją kolej.",
   "That action belongs to a different game.": "Ta akcja dotyczy innej gry.",
-  "Play one card or a set of three or four.":
-    "Zagraj jedną kartę, trójkę lub czwórkę kart tej samej wartości.",
   "Choose distinct cards from your hand.": "Wybierz różne karty z ręki.",
   "Play the card you drew or pass.": "Zagraj dobraną kartę albo spasuj.",
   "Choose a face for each joker only.":

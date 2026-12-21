@@ -16,6 +16,7 @@ interface HandProps {
   disabled: boolean;
   selected: Card | Card[] | null;
   available?: (card: Card) => boolean;
+  stackable?: ReadonlySet<Card>;
   declared?: (card: Card) => Card | undefined;
   fresh: Card[];
   pick: (c: Card) => void;
@@ -52,6 +53,7 @@ export function Hand({
   disabled,
   selected,
   available,
+  stackable,
   declared,
   fresh,
   pick,
@@ -128,6 +130,7 @@ export function Hand({
         const order = Array.isArray(selected) ? selected.indexOf(card) : -1;
         const isPicked = selected === card || order !== -1;
         const unavailable = !!available && !available(card);
+        const canAdd = stackable?.has(card);
         const as = declared?.(card);
         const style = {
           "--offset": offset,
@@ -154,7 +157,8 @@ export function Hand({
               (as === undefined
                 ? ""
                 : " " + t.makao.as + " " + t.cardName(as)) +
-              (fresh.includes(card) ? t.drawnCard : "")
+              (fresh.includes(card) ? t.drawnCard : "") +
+              (canAdd ? ", " + t.makao.addCard : "")
             }
             data-angle={held || long ? 0 : angle}
             data-movable={card}
@@ -185,9 +189,14 @@ export function Hand({
           >
             <span className="in-hand">
               <CardFace card={as ?? card} />
+              {canAdd && (
+                <span className="pick-order add-card" aria-hidden="true">
+                  +
+                </span>
+              )}
               {order !== -1 &&
                 Array.isArray(selected) &&
-                selected.length > 1 && (
+                (selected.length > 1 || !!stackable?.size) && (
                   <span className="pick-order">{order + 1}</span>
                 )}
               {fresh.includes(card) && <span className="fresh">{t.fresh}</span>}

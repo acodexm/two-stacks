@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { FIRST_JOKER, MAX_PLAYERS, PACK_SIZE } from "../game/cards";
-import { jokerCount } from "../game/makao";
+import { FIRST_JOKER, MAX_PLAYERS, PACK_SIZE, SUITS } from "../game/cards";
+import { jokerCount, packCount } from "../game/makao";
 import {
   ANIMALS,
   cleanName,
@@ -55,6 +55,9 @@ const face = z
   .int()
   .min(0)
   .max(PACK_SIZE - 1);
+// A stack can include every copy of a rank plus every enabled joker.
+const maxStack =
+  SUITS.length * packCount(MAX_PLAYERS) + jokerCount(MAX_PLAYERS);
 const action = z.discriminatedUnion("type", [
   z.object({ type: z.literal("draw") }),
   z.object({ type: z.literal("pass") }),
@@ -75,7 +78,7 @@ const action = z.discriminatedUnion("type", [
             .strict(),
         )
         .min(1)
-        .max(4),
+        .max(maxStack),
       suit: z.number().int().min(0).max(3).optional(),
       demand: z.number().int().min(5).max(10).optional(),
       call: z.boolean().optional(),

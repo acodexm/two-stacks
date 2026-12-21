@@ -113,6 +113,7 @@ test("reject illegal moves atomically, play by rank or suit and on either side o
   const g = deal("7S", "7H 8C 2D QS 9D", "9H JD 7D");
   const before = structuredClone(g);
   assert.throws(() => moveMakao(g, 1, { type: "draw" }), /your turn/);
+  assert.throws(() => play(g, "7H", { cards: [] }));
   assert.throws(() => play(g, "7H 8C"));
   assert.throws(() => play(g, "7H 7H 7H"));
   assert.throws(() => play(g, "7H 8C 2D"));
@@ -148,6 +149,40 @@ test("sets lead with a match, end on the chosen suit, and win immediately", () =
   assert.equal(two.missed, null);
 });
 
+test("three 2s add six, a pair of 3s adds six more, and the last suit governs defense", () => {
+  const g = deal("6H", "2C 2H 2S 7C 9D", "3S 3C 9C 8D", "8H 7D");
+  assert.throws(() => play(g, "2C 2H 2S"));
+  play(g, "2H 2C 2S");
+  assert.deepEqual(g.effect, { kind: "attack", count: 6, source: id("2S") });
+  assert.equal(g.turn, 1);
+  assert.throws(() => play(g, "3C 3S"));
+  play(g, "3S 3C");
+  assert.deepEqual(g.effect, { kind: "attack", count: 12, source: id("3C") });
+  assert.equal(g.top, id("3C"));
+  putOnDeck(g, "2D");
+  draw(g);
+  assert.equal(g.players[2].hand.length, 14);
+  assert.equal(g.effect, null);
+  checkCards(g, 1, true);
+});
+
+test("bots can call Makao on a pair and finish with more than four matching cards", () => {
+  for (const difficulty of ["relaxed", "clever"] as const) {
+    const g = deal("8H", "5H 5D 6C", "5S 5C *0 *1 *2");
+    g.stopMakao = true;
+    const pick = () => chooseMakaoMove(viewMakao(g, g.turn), difficulty);
+    const pair = pick();
+    assert.equal(pair.type, "makaoPlay");
+    assert.deepEqual(pair.cards, [{ card: id("5H") }, { card: id("5D") }]);
+    assert.ok(pair.call);
+    moveMakao(g, 0, pair);
+    assert.equal(g.missed, null);
+    moveMakao(g, 1, pick());
+    assert.equal(g.winner, 1);
+    checkCards(g, 1, true);
+  }
+});
+
 test("a voluntary draw can only be followed by the new matching card or a pass", () => {
   const g = deal("6C", "8C 7H", "4C 9C");
   putOnDeck(g, "6H");
@@ -171,6 +206,102 @@ test("a voluntary draw can only be followed by the new matching card or a pass",
   assert.ok(g.players[0].hand.includes(id("2D")));
 });
 
+test("the first attack draw can counter a 3♥ or cancel it with an enabled safe queen", () => {
+  for (const [first, response, total] of [
+    ["2H", "2H", 5],
+    ["3S", "3S", 6],
+    ["KH", "KH", 8],
+    ["*0", "*0=2H", 5],
+    ["QS", "QS", 0],
+    ["*0", "*0=QS", 0],
+  ] as const) {
+    const g = deal("6H", "3H 9D", "7D 8C", "9S 4D");
+    g.queenBlocks = total === 0;
+    play(g, "3H");
+    putOnDeck(g, first);
+    draw(g);
+    assert.equal(g.turn, 1);
+    assert.ok(g.drew);
+    assert.deepEqual(g.players[1].hand, list("7D 8C " + first));
+    assert.deepEqual(g.effect, { kind: "attack", count: 3, source: id("3H") });
+    if (first === "*0") assert.throws(() => play(g, "*0=9H"), /match/);
+    play(g, response);
+    assert.equal(g.turn, 2);
+    assert.equal(g.drew, false);
+    assert.deepEqual(g.players[1].hand, list("7D 8C"));
+    assert.deepEqual(
+      g.effect,
+      total ? { kind: "attack", count: total, source: g.top } : null,
+    );
+    checkCards(g, 1, true);
+  }
+});
+
+test("a failed first defense draws the entire attack once, even if the second card fits", () => {
+  for (const first of ["9H", "2C", "QS", "QH", "KS"]) {
+    const g = deal("6H", "3H 8C", "7C 5D");
+    play(g, "3H");
+    for (const c of ["*1", "2H", first]) putOnDeck(g, c);
+    draw(g);
+    assert.deepEqual(g.players[1].hand, list("7C 5D " + first + " 2H *1"));
+    assert.equal(g.turn, 0);
+    assert.equal(g.drew, false);
+    assert.equal(g.effect, null);
+    assert.deepEqual(g.events.slice(1), [
+      { kind: "draw", actor: 1, count: 3, penalty: false, id: 2 },
+    ]);
+    checkCards(g, 1, true);
+  }
+});
+
+test("declining a drawn defense takes only the balance of a stacked attack", () => {
+  const g = deal("6H", "2H 3S 3C", "3H 9D");
+  g.stopMakao = true;
+  play(g, "2H");
+  play(g, "3H");
+  assert.throws(() => pass(g), /draw first/);
+  putOnDeck(g, "3D");
+  draw(g);
+  assert.equal(g.missed, 1);
+  const pending = structuredClone(g);
+  assert.throws(() => draw(g), /cannot draw/);
+  assert.throws(() => play(g, "3S"), /card you drew/);
+  assert.throws(() => play(g, "3D 3S"), /card you drew/);
+  assert.throws(() => play(g, "3D 3S 3C"), /card you drew/);
+  assert.deepEqual(g, pending);
+  pass(g);
+  assert.equal(g.missed, null);
+  assert.equal(g.players[0].hand.length, 7);
+  assert.equal(g.turn, 1);
+  assert.equal(g.drew, false);
+  assert.equal(g.effect, null);
+  assert.deepEqual(
+    g.events.filter((e) => e.kind === "draw").map((e) => e.count),
+    [1, 4],
+  );
+  checkCards(g, 1, true);
+});
+
+test("a bot can defend a king with its first draw after a reshuffle", () => {
+  const g = deal("6S", "KS 8D", "8H 4C", "9C 7D");
+  putOnDeck(g, "2S");
+  const counter = g.deck.pop()!;
+  g.players[1].hand.push(...g.deck.splice(0));
+  g.pile.unshift(counter);
+  moveMakao(g, 0, { type: "makaoPlay", cards: [{ card: id("KS") }] }, () => 0);
+  assert.ok(g.events.some((e) => e.kind === "recycle"));
+  assert.equal(g.turn, 2);
+  const bot = () => chooseMakaoMove(viewMakao(g, 2), "clever");
+  moveMakao(g, 2, bot());
+  assert.equal(g.turn, 2);
+  assert.ok(g.drew);
+  assert.equal(g.players[2].hand.at(-1), counter);
+  moveMakao(g, 2, bot());
+  assert.deepEqual(g.effect, { kind: "attack", count: 7, source: counter });
+  assert.equal(g.turn, 0);
+  checkCards(g, 1, true);
+});
+
 test("attacks accumulate by rank and suit, active kings require a suited 2 or 3", () => {
   const g = deal("6C", "2C 3H 9D", "2H 5D", "KH 3C 7C");
   play(g, "2C");
@@ -181,6 +312,7 @@ test("attacks accumulate by rank and suit, active kings require a suited 2 or 3"
   play(g, "3H");
   assert.equal(g.turn, 1);
   assert.deepEqual(g.effect, { kind: "attack", count: 12, source: id("3H") });
+  putOnDeck(g, "8D");
   draw(g);
   assert.equal(g.players[1].hand.length, 13);
   assert.equal(g.effect, null);
@@ -200,6 +332,7 @@ test("king of spades targets the preceding player, who can send the attack back"
   assert.throws(() => play(g, "KH"));
   play(g, "3S");
   assert.equal(g.turn, 0);
+  putOnDeck(g, "7H");
   draw(g);
   assert.equal(g.players[0].hand.length, 9);
   assert.equal(g.turn, 1);
@@ -237,6 +370,7 @@ test("stacked fours pause for the right number of turns and protect paused playe
   assert.equal(g.players[2].skip, 1);
   assert.equal(g.turn, 0);
   play(g, "2C");
+  putOnDeck(g, "7D");
   draw(g);
   assert.equal(g.turn, 0);
   assert.equal(g.players[2].skip, 0);
@@ -354,6 +488,7 @@ test("recycling keeps the declared joker on top and never duplicates unavailable
   assert.deepEqual(g.pile, [104]);
   assert.equal(g.top, id("KH"));
   assert.ok(g.events.some((e) => e.kind === "recycle"));
+  putOnDeck(g, "7D");
   draw(g);
   assert.equal(g.players[1].hand.length, 7);
   checkCards(g, 1, true);

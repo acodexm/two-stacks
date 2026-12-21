@@ -32,6 +32,8 @@ export function makaoText(language: Language) {
   };
   return {
     draw,
+    drawMore: (n: number) =>
+      text("Draw " + n + " more", "Dobierz jeszcze " + n),
     skip,
     suits,
     block,
@@ -57,19 +59,19 @@ export function makaoText(language: Language) {
     ),
     rank: (r: string) => text("Rank ", "Wartość ") + r,
     as: text("as", "jako"),
-    completeSet: text(
-      "Add a third card or remove one.",
-      "Dodaj trzecią kartę albo odłóż jedną.",
-    ),
+    addCard: text("Add to selection", "Dodaj do zaznaczenia"),
     set: (n: number) =>
-      text(n + " cards selected.", "Wybrano " + n + " karty."),
+      text(
+        n + " cards selected.",
+        "Wybrano " + n + (n < 5 ? " karty." : " kart."),
+      ),
     addSet: text(
-      "You can add two more of this rank.",
-      "Możesz dodać jeszcze dwie karty tej wartości.",
+      "Tap cards marked + to add them.",
+      "Dotknij karty z plusem, by ją dodać.",
     ),
     match: text(
-      "Match the suit or rank, or draw one.",
-      "Dopasuj kolor lub wartość albo dobierz kartę.",
+      "Match rank or suit. Tap matching ranks to stack.",
+      "Dopasuj kolor lub wartość. Łącz karty tej samej wartości.",
     ),
     playDrawn: text(
       "Play your new card or pass.",
@@ -81,8 +83,12 @@ export function makaoText(language: Language) {
     ),
     wait: text("Play a 4 or skip your turn.", "Zagraj 4 lub pomiń turę."),
     defend: text(
-      "Counter the attack or take the cards.",
-      "Przebij atak albo dobierz karty.",
+      "Defend or draw. The first card can save you.",
+      "Broń się lub dobierz. Pierwsza karta może Cię uratować.",
+    ),
+    drawnDefense: text(
+      "Play the new card to defend or draw the rest.",
+      "Broń się dobraną kartą lub dobierz resztę.",
     ),
     demand: (n: number, jack: boolean) =>
       jack
@@ -129,7 +135,11 @@ export const makaoGuides = {
         ],
         [
           "Match rank or suit.",
-          "Drag a card onto the pile to play it. For aces, jacks and jokers, finish the choices first. Tap to preview a move or select three or four of one rank. The first must fit and the last stays on top. Drag a selected card or press Play.",
+          "Drag a card onto the pile to play it. For aces, jacks and jokers, finish the choices first. Tap a card to preview it.",
+        ],
+        [
+          "Stack cards of the same rank.",
+          "Tap a legal card, then tap any cards marked + to add them. Tap again to remove one. Drag any selected card to the pile or press Play cards. The last card stays on top. Three 2s attack for six.",
         ],
         [
           "You can draw instead.",
@@ -144,6 +154,10 @@ export const makaoGuides = {
         [
           "K♥ and K♠",
           "Hearts attacks the next player for five. Spades attacks the previous player for five. Counter with a 2 or 3 of that suit. The other kings are ordinary cards.",
+        ],
+        [
+          "Drawing under attack?",
+          "Only the first card can save you. Play it immediately if it can defend. For example, a 2♥ drawn against a 3♥ passes five cards on. If you can’t defend or choose not to, draw the rest and end your turn.",
         ],
         [
           "4",
@@ -170,7 +184,7 @@ export const makaoGuides = {
         ],
         [
           "Empty hand?",
-          "You win immediately. Finish with three or four cards and the table calls “Makao and out!” for you. Most round wins takes the match. Tied leaders can share first place or play another round with everyone.",
+          "You win immediately. Finish with a stack and the table calls “Makao and out!” for you. Most round wins takes the match. Tied leaders can share first place or play another round with everyone.",
         ],
         [
           "Optional jokers",
@@ -194,7 +208,11 @@ export const makaoGuides = {
         ],
         [
           "Dopasuj kolor lub wartość.",
-          "Przeciągnij kartę na stos, by ją zagrać. As, walet i joker wymagają dodatkowego wyboru. Dotknięciem możesz sprawdzić ruch lub wybrać trzy albo cztery karty tej samej wartości. Pierwsza musi pasować, ostatnia zostaje na wierzchu. Przeciągnij jedną z wybranych kart lub zatwierdź ruch przyciskiem.",
+          "Przeciągnij kartę na stos, by ją zagrać. As, walet i joker wymagają dodatkowego wyboru. Dotknij karty, by sprawdzić ruch.",
+        ],
+        [
+          "Łącz karty tej samej wartości.",
+          "Dotknij pasującej karty, a potem dodaj kolejne oznaczone plusem. Dotknij ponownie, by cofnąć wybór. Przeciągnij jedną z wybranych kart na stos lub wybierz „Zagraj karty”. Ostatnia karta zostaje na wierzchu. Trzy dwójki to atak za sześć kart.",
         ],
         [
           "Możesz też dobrać kartę.",
@@ -209,6 +227,10 @@ export const makaoGuides = {
         [
           "K♥ i K♠",
           "Kier atakuje następną osobę za pięć kart, a pik poprzednią. Atak można przebić dwójką lub trójką w tym samym kolorze. Pozostałe króle są zwykłymi kartami.",
+        ],
+        [
+          "Dobierasz podczas ataku?",
+          "Tylko pierwsza dobrana karta może Cię uratować. Jeśli pozwala się obronić, możesz ją od razu zagrać. Na przykład 2♥ dobrana po 3♥ przekazuje dalej atak za pięć kart. Jeśli nie możesz lub nie chcesz się bronić, dobierasz resztę i kończysz turę.",
         ],
         [
           "4",
@@ -235,7 +257,7 @@ export const makaoGuides = {
         ],
         [
           "Nie masz już kart?",
-          "Wygrywasz rundę. Jeśli kończysz trzema lub czterema kartami, stół zgłasza za Ciebie „Makao i po makale!”. Mecz wygrywa osoba z największą liczbą wygranych rund. Przy remisie można podzielić się wygraną lub zagrać jeszcze jedną rundę w pełnym składzie.",
+          "Wygrywasz rundę. Jeśli kończysz kilkoma kartami naraz, stół zgłasza za Ciebie „Makao i po makale!”. Mecz wygrywa osoba z największą liczbą wygranych rund. Przy remisie można podzielić się wygraną lub zagrać jeszcze jedną rundę w pełnym składzie.",
         ],
         [
           "Opcjonalne jokery",

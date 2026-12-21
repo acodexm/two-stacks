@@ -58,9 +58,11 @@ Each rank strictly between the two cards on the shortest path costs one point. S
 
 The base game follows the [HoldemShop Makao guide](https://holdemshop.pl/blog/news/makao-zasady-popularnej-gry-karcianej). Deal five cards each and start with a 5–10. A random player leads each round. The first empty hand wins.
 
-- Match rank or suit. Drop a card on the pile to play immediately, or tap to select and confirm. For an ace, jack or joker, a drop plays as soon as you finish the required choices. To play three or four of a rank, select the cards in order, then drag any selected card to the pile or use **Play cards**. Only the first needs to fit. The last becomes the top card.
+- Match rank or suit. Drop a card on the pile to play immediately, or tap to select and confirm. For an ace, jack or joker, a drop plays as soon as you finish the required choices.
+- Play two or more cards of the same rank together. Tap a legal first card, then add cards marked **+**. Tap again to deselect. Drag any selected card to the pile or use **Play cards**. The last card becomes the top card. Effects add up, so three 2s attack for six cards.
 - Draw one instead and play just that card or pass. A mismatch ends the turn automatically.
 - Twos and threes build a draw attack. K♥ adds five against the next player and K♠ targets the previous player. After a response, play continues clockwise from the responder. Fours stack skipped turns. Aces choose a suit, jacks request a rank, and queens are wild outside active effects.
+- When drawing under attack, only the first card can save you. Play it immediately if it can defend. Against 3♥, a drawn 2♥ passes five cards on, K♥ passes eight, and an enabled Q♠ cancels the attack. A joker can represent any legal defense. If you decline or the first card cannot defend, take the remaining cards and end your turn. The first card counts toward the penalty.
 - Select **Makao!** before dropping or confirming a play that leaves one card. By default, missing the call carries no penalty.
 
 All house rules start **off**. Jokers and safe queen are available in setup and the lobby. The host can enable **Stop Makao** in the lobby once at least two humans are seated, even with bots. If a human misses a call, the next player can choose **Stop Makao!** before playing to make them draw five. Only humans can give or receive this penalty. A computer turn closes the opportunity, including when a computer covers an absent player. If fewer than two humans remain at the table, the setting switches off.

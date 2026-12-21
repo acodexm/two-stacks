@@ -42,6 +42,8 @@ A drop plays a complete legal move immediately, after any required card choices.
 
 - Deal five cards per player from one pack at two to four seats or two packs at five to six seats. The first empty hand wins.
 - Show the current request or attack, legal cards, and the result of a proposed play. Allow players to call Makao before dropping or confirming their cards.
+- Let players tap multiple cards of one rank and play them together. The first card must fit, the last stays on top, and each card contributes to the total. Three 2s attack for six.
+- When drawing under attack, offer an immediate defense with the first card only. Keep the full attack when countering. If the player declines or cannot defend, draw the rest of the penalty and end the turn.
 - Start with jokers, safe queen and Stop Makao off. Hosts can enable three jokers per pack and let Q♠ block draw attacks independently.
 - Allow the host to enable Stop Makao in the lobby with at least two humans. Only humans can call Stop Makao or receive its five-card penalty, even at mixed tables.
 

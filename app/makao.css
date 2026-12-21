@@ -42,12 +42,24 @@
   transform: rotate(7deg);
 }
 .pick-order {
-  min-width: 24px;
-  top: -14px;
-  left: 3px;
-  padding: 4px;
+  --badge-size: 24px;
+  width: var(--badge-size);
+  height: var(--badge-size);
+  top: calc(5px - var(--badge-size));
+  /* Keep the rank clear even when very little of each card is exposed. */
+  left: clamp(1px, var(--spacing) - var(--badge-size) - 2px, 24%);
+  padding: 0;
   border-radius: 50%;
-  font-size: 0.85rem;
+  font-size: calc(0.6 * var(--badge-size));
+  line-height: 1;
+}
+.pick-order.add-card {
+  color: var(--honey);
+  background: var(--deep);
+  box-shadow:
+    inset 0 0 0 2px var(--honey),
+    0 3px 6px #00191470;
+  pointer-events: auto;
 }
 .pick-order + .fresh {
   display: none;
@@ -190,11 +202,9 @@
   transform: translateY(-10px);
 }
 .makao-board .long-hand .pick-order {
-  top: -5px;
-  left: 22px;
-  min-width: 20px;
-  padding: 3px;
-  font-size: 0.76rem;
+  --badge-size: 20px;
+  top: -8px;
+  left: clamp(17px, var(--spacing) - 21px, 25%);
 }
 
 /* Reactions live at the relevant seat or card, outside the action row. */
@@ -261,6 +271,9 @@
   }
 }
 @media (max-width: 740px), (max-height: 600px) {
+  .pick-order {
+    --badge-size: 20px;
+  }
   .makao-board .actions {
     gap: 7px;
   }

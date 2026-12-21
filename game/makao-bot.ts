@@ -35,23 +35,16 @@ export function chooseMakaoMove(
     const r = rank(card);
     const cards = [first];
     if (!game.drew) {
-      // Prefer real cards for a set, then fill missing slots with jokers.
-      const rest = [...natural.filter((c) => rank(c) === r), ...wild].filter(
-        (c) => c !== first.card,
-      );
-      // Avoid feeding an endless attack chain when most of the pack is
-      // already in hands. Save the wilds for defense or a finishing set.
-      if (
-        rest.length >= 2 &&
-        (hand.length <= 4 || !(crowded && attackValue(card)))
-      ) {
-        for (const other of rest.slice(0, 3))
-          if (!isJoker(other) || hand.length <= 4 || !attackValue(card))
-            cards.push(
-              isJoker(other) ? { card: other, as: card } : { card: other },
-            );
-        if (cards.length === 2) cards.pop();
-      }
+      const matching = natural.filter((c) => rank(c) === r);
+      const finish = matching.length + wild.length === hand.length;
+      // Avoid extending attacks when most of the pack is already in hands.
+      if (finish || !crowded || !attackValue(card))
+        for (const other of matching)
+          if (other !== first.card) cards.push({ card: other });
+      // Keep spare wilds for defense unless the whole hand can go out.
+      if (finish)
+        for (const other of wild)
+          if (other !== first.card) cards.push({ card: other, as: card });
     }
     const last = playedFace(cards.at(-1)!);
     let value = cards.length * 10 + random();

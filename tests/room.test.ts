@@ -594,6 +594,94 @@ test("Makao has opt-in rules, validates declarations and rejects cross-game move
   );
 });
 
+test("the API allows a stack of all eight twos and six jokers in a two-deck room", async () => {
+  const { req, code, store } = await setup({ ...DEFAULT_MAKAO, jokers: true });
+  for (const seat of [3, 4, 5]) await req(join(code, seat));
+  const t = await req(act(await req(sync(code, 1)), 1, { type: "deal" }));
+  const game = store.entries.get(code)!.room.game!;
+  assert.equal(game.kind, "makao");
+  const twos = [1, 14, 27, 40, 53, 66, 79, 92];
+  const jokers = [104, 105, 106, 107, 108, 109];
+  game.turn = 0;
+  game.pile = [(game.top = 6)];
+  game.players[0].hand = [...twos, ...jokers, 7, 8];
+  game.deck = Array.from({ length: 104 }, (_, i) => i).filter(
+    (c) => c !== game.top && !game.players[0].hand.includes(c),
+  );
+  for (const p of game.players.slice(1)) p.hand = game.deck.splice(0, 5);
+  const cards = [
+    ...twos.map((card) => ({ card })),
+    ...jokers.map((card) => ({ card, as: 14 })),
+  ];
+  assert.equal(
+    commandSchema.safeParse(
+      act(t, 1, {
+        type: "makaoPlay",
+        cards: [...cards, cards[0]],
+      }),
+    ).success,
+    false,
+  );
+  const after = await req(act(t, 1, { type: "makaoPlay", cards }));
+  assert.deepEqual(after.game?.hand, [7, 8]);
+  const next = (await req(sync(code, 2))).game!;
+  assert.equal(next.kind, "makao");
+  assert.deepEqual(next.effect, { kind: "attack", count: 28, source: 14 });
+  assert.equal(next.turn, 1);
+  assert.equal(next.wildTop, true);
+});
+
+test("a first-card defense stays private, survives reconnect and cannot be drawn twice", async () => {
+  const { req, code, guest, store } = await setup(DEFAULT_MAKAO);
+  const t = await req(act(guest, 1, { type: "deal" }));
+  const game = store.entries.get(code)!.room.game!;
+  assert.equal(game.kind, "makao");
+  game.players[0].hand = [15, 4, 8];
+  game.players[1].hand = [25, 5, 9];
+  game.top = 19;
+  game.pile = [game.top];
+  game.deck = FACES.filter((c) => ![15, 4, 8, 25, 5, 9, 19, 14].includes(c));
+  game.deck.push(14);
+  const attack = await req(
+    act(t, 1, { type: "makaoPlay", cards: [{ card: 15 }] }),
+  );
+  const draw = act(attack, 2, { type: "draw" });
+  const requests = await Promise.allSettled([req(draw), req(draw)]);
+  assert.equal(requests.filter((r) => r.status === "fulfilled").length, 1);
+  const pending = await req(sync(code, 2));
+  const observer = await req(sync(code, 1));
+  assert.equal(pending.game?.kind, "makao");
+  assert.equal(observer.game?.kind, "makao");
+  assert.equal(pending.game.turn, 1);
+  assert.equal(pending.game.drew, true);
+  assert.deepEqual(pending.game.hand, [25, 5, 9, 14]);
+  assert.deepEqual(observer.game.hand, [4, 8]);
+  assert.deepEqual(observer.game.events.at(-1), {
+    id: 2,
+    kind: "draw",
+    actor: 1,
+    count: 1,
+    penalty: false,
+  });
+  assert.equal("hand" in observer.game.players[1], false);
+  await assert.rejects(req(act(pending, 2, { type: "draw" })), /cannot draw/);
+  await assert.rejects(
+    req(act(pending, 2, { type: "makaoPlay", cards: [{ card: 25 }] })),
+    /card you drew/,
+  );
+  const counter = await req(
+    act(pending, 2, { type: "makaoPlay", cards: [{ card: 14 }] }),
+  );
+  assert.equal(counter.game?.kind, "makao");
+  assert.deepEqual(counter.game.effect, {
+    kind: "attack",
+    count: 5,
+    source: 14,
+  });
+  assert.equal(counter.game.turn, 0);
+  await assert.rejects(req(act(pending, 2, { type: "pass" })), /changed/);
+});
+
 const stopRules = { ...DEFAULT_MAKAO, stopMakao: true };
 const enableStop = { type: "setMakao" as const, rules: stopRules };
 

@@ -229,7 +229,6 @@ function take(
   }
   // With every other card in a hand even a penalty can run short.
   record(g, { kind: "draw", actor: seat, count, penalty });
-  return count;
 }
 
 function advance(g: MakaoGame, backwards = false) {
@@ -289,9 +288,8 @@ export function effectAfter(
 function validatePlay(g: MakaoGame, play: MakaoPlay) {
   const hand = g.players[g.turn].hand;
   const { cards, demand, suit: requested } = play;
-  if (![1, 3, 4].includes(cards.length))
-    throw new RuleError("Play one card or a set of three or four.");
   if (
+    !cards.length ||
     new Set(cards.map((c) => c.card)).size !== cards.length ||
     cards.some(({ card }) => !hand.includes(card))
   )
@@ -346,26 +344,30 @@ export function moveMakao(
       g.players[seat].skip = effect.count - 1;
       g.effect = null;
       record(g, { kind: "skip", actor: seat });
-    } else {
-      if (!g.drew) throw new RuleError("Play a card or draw first.");
-      record(g, { kind: "pass", actor: seat });
-    }
+    } else if (!g.drew) {
+      throw new RuleError("Play a card or draw first.");
+    } else if (effect?.kind === "attack") {
+      // The first card is already in hand. Declining it ends the defense.
+      take(g, seat, effect.count - 1, random);
+      g.effect = null;
+    } else record(g, { kind: "pass", actor: seat });
     return finishWithoutPlay(g);
   }
   if (move.type === "draw") {
-    if (!canDrawMakao(viewMakao(g, seat)))
-      throw new RuleError("You cannot draw now.");
-    if (effect?.kind === "attack") {
-      take(g, seat, effect.count, random);
-      g.effect = null;
-    } else {
-      const count = take(g, seat, 1, random);
-      const drawn = g.players[seat].hand.at(-1)!;
-      if (count && (isJoker(drawn) || canLead(g, face(drawn)))) {
-        g.drew = true;
-        return;
-      }
+    const view = viewMakao(g, seat);
+    if (!canDrawMakao(view)) throw new RuleError("You cannot draw now.");
+    // Check only the first card, privately, so a failed defense is one draw
+    // in the history. A successful counter still faces the full attack.
+    refill(g, random);
+    const first = g.deck.at(-1);
+    const playable = first !== undefined && canPlayCard(view, first);
+    const amount = !playable && effect?.kind === "attack" ? effect.count : 1;
+    take(g, seat, amount, random);
+    if (playable) {
+      g.drew = true;
+      return;
     }
+    if (effect?.kind === "attack") g.effect = null;
     return finishWithoutPlay(g);
   }
 

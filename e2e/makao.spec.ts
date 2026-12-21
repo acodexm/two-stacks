@@ -220,7 +220,10 @@ async function fixture(
   hands: number[][],
   top: number,
   reply: number[],
-  stopMakao = false,
+  {
+    stopMakao = false,
+    draws = [],
+  }: { stopMakao?: boolean; draws?: number[] } = {},
 ) {
   let room: Room;
   const key = "a".repeat(32);
@@ -244,9 +247,9 @@ async function fixture(
         });
         game.top = top;
         game.pile = [top];
-        game.deck = [...FACES, 104, 105, 106].filter(
-          (c) => c !== top && !hands.flat().includes(c),
-        );
+        const used = [top, ...hands.flat(), ...draws];
+        game.deck = [...FACES, 104, 105, 106].filter((c) => !used.includes(c));
+        game.deck.push(...draws.toReversed());
       }
       if (room.game?.phase === "play" && room.game.turn === 1 && reply.length) {
         const card = reply.shift()!;
@@ -288,7 +291,7 @@ test("a joker, an attack, safe queen, requests, calls and a win in one hand", as
     ],
     19,
     [15, 17, 20, 8],
-    true,
+    { stopMakao: true },
   );
   await byCard(page, 104).click();
   await button(page, "Rank 2").click();
@@ -321,6 +324,109 @@ test("a joker, an attack, safe queen, requests, calls and a win in one hand", as
   await expect(history).toContainText("drew 5 cards.");
   await expect(history).not.toContainText("closest to zero");
   expect(watched.view().game?.players[1].count).toBe(6);
+  expect(watched.errors).toEqual([]);
+});
+
+test("a drawn 2♥ can defend a 3♥ after a refresh and passes five on with a drop", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [18, 4, 7],
+      [15, 9, 10],
+    ],
+    19,
+    [15],
+    { draws: [14] },
+  );
+  const pile = page.locator(".makao-pile");
+  await byCard(page, 18).dragTo(pile);
+  await expect(commit(page)).toHaveText("Draw 3");
+  await commit(page).click();
+  await expect(commit(page)).toHaveText("Draw 2 more");
+  await page.reload();
+  await waitToPlay(page);
+  await expect(page.locator(".turn-info")).toContainText("new card to defend");
+  await expect(page.locator(".stock")).toBeDisabled();
+  await expect(page.locator(".hand-card:enabled")).toHaveCount(1);
+  await expect(byCard(page, 14)).toContainText("New");
+  await byCard(page, 14).dragTo(pile);
+  await expect(pile).toContainText("+5");
+  await expect(hand(page)).toHaveCount(2);
+  expect(watched.view().game?.turn).toBe(1);
+  expect(watched.errors).toEqual([]);
+});
+
+test("a first-card joker can block a stacked attack as the safe queen", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [14, 6, 8],
+      [15, 9, 4],
+    ],
+    19,
+    [15],
+  );
+  const pile = page.locator(".makao-pile");
+  await byCard(page, 14).dragTo(pile);
+  await expect(page.locator(".stock")).toContainText("Draw 5");
+  await page.locator(".stock").click();
+  await expect(commit(page)).toHaveText("Draw 4 more");
+  await byCard(page, 106).dragTo(pile);
+  await expect(button(page, "Rank 9")).toBeDisabled();
+  await button(page, "Rank Q").click();
+  await expect(button(page, "Hearts")).toBeDisabled();
+  await button(page, "Spades").click();
+  await expect(pile).toHaveAccessibleName(/Joker as Queen of spades/);
+  await expect(page.locator(".my-row .callout")).toHaveText("Attack blocked!");
+  await expect(hand(page)).toHaveCount(2);
+  expect(watched.errors).toEqual([]);
+});
+
+test("a player can decline a first-card defense and draw just the remaining cards", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [14, 6],
+      [15, 9],
+    ],
+    19,
+    [15],
+    { stopMakao: true, draws: [25] },
+  );
+  await byCard(page, 14).dragTo(page.locator(".makao-pile"));
+  await expect(commit(page)).toHaveText("Draw 5");
+  await page.locator(".stock").click();
+  await expect(commit(page)).toHaveText("Draw 4 more");
+  for (const label of ["Makao!", "Stop Makao!", "Draw 4 more"]) {
+    await expect(button(page, label)).toBeInViewport({ ratio: 1 });
+  }
+  await byCard(page, 25).click();
+  await expect(page.locator(".turn-info")).toContainText("+10");
+  await byCard(page, 25).click();
+  await expect(commit(page)).toHaveText("Draw 4 more");
+  await button(page, "How to play").click();
+  await page.locator(".guide").getByLabel("Language").selectOption("pl");
+  await button(page, "Zamknij").click();
+  for (const label of ["Makao!", "Stop Makao!", "Dobierz jeszcze 4"]) {
+    await expect(button(page, label)).toBeInViewport({ ratio: 1 });
+  }
+  await commit(page).click();
+  await expect(hand(page)).toHaveCount(6);
+  await expect(page.locator(".board.my-turn")).toHaveCount(0);
+  await expect(page.locator(".stock")).toContainText("Dobierz 1");
   expect(watched.errors).toEqual([]);
 });
 
@@ -403,7 +509,7 @@ test("a slow drop stays on the pile, recovers from rejection and retries once", 
   expect(watched.errors).toEqual([]);
 });
 
-test("a set of three requires a legal lead and a pair cannot be committed", async ({
+test("three fives require a legal lead and can go out in a single drop", async ({
   page,
 }) => {
   const watched = watch(page);
@@ -419,13 +525,119 @@ test("a set of three requires a legal lead and a pair cannot be committed", asyn
   );
   await expect(byCard(page, 17)).toBeDisabled();
   await byCard(page, 4).click();
+  await expect(page.locator(".hand .add-card")).toHaveCount(2);
   await byCard(page, 17).click();
-  await expect(commit(page)).toBeDisabled();
+  await expect(commit(page)).toBeEnabled();
+  await expect(commit(page)).toHaveText("Play cards");
   await byCard(page, 30).click();
   await expect(commit(page)).toBeEnabled();
   await expect(page.locator(".turn-info")).toContainText("Makao and out!");
   await byCard(page, 17).dragTo(page.locator(".makao-pile"));
   await expect(page.locator(".match-result")).toBeVisible();
+  expect(watched.errors).toEqual([]);
+});
+
+test("tapping three twos previews +6, updates the order on removal and commits one attack", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [14, 1, 27, 7, 9],
+      [6, 4, 5],
+    ],
+    19,
+    [],
+  );
+  await expect(byCard(page, 1)).toBeDisabled();
+  await byCard(page, 14).click();
+  await expect(page.locator(".turn-info")).toContainText("marked +");
+  await expect(commit(page)).toContainText("+2");
+  await byCard(page, 1).locator(".add-card").click();
+  await expect(commit(page)).toContainText("+4");
+  await byCard(page, 27).click();
+  await expect(commit(page)).toContainText("+6");
+  await byCard(page, 1).click();
+  await expect(commit(page)).toContainText("+4");
+  await expect(byCard(page, 27).locator(".pick-order")).toHaveText("2");
+  await byCard(page, 1).click();
+  await expect(byCard(page, 1).locator(".pick-order")).toHaveText("3");
+  await expect(commit(page)).toContainText("+6");
+  await commit(page).click();
+  await expect(hand(page)).toHaveCount(2);
+  await expect(page.locator(".makao-pile")).toHaveAccessibleName(
+    "+6, 2 of spades",
+  );
+  const g = watched.view().game!;
+  expect(g.events).toMatchObject([
+    {
+      kind: "makaoPlay",
+      cards: [{ card: 14 }, { card: 27 }, { card: 1 }],
+      effect: { kind: "attack", count: 6, source: 1 },
+    },
+  ]);
+  expect(watched.errors).toEqual([]);
+});
+
+test("a player can call Makao and drop a second matching card to play the pair", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [17, 4, 8],
+      [6, 9, 10],
+    ],
+    19,
+    [],
+    { stopMakao: true },
+  );
+  await byCard(page, 17).click();
+  await button(page, "Makao!").click();
+  await byCard(page, 4).dragTo(page.locator(".makao-pile"));
+  await expect(hand(page)).toHaveCount(1);
+  await expect(page.locator(".my-row .callout")).toHaveText("Makao!");
+  expect(watched.view().game?.events).toMatchObject([
+    {
+      kind: "makaoPlay",
+      cards: [{ card: 17 }, { card: 4 }],
+      call: true,
+    },
+  ]);
+  expect(watched.errors).toEqual([]);
+});
+
+test("a fifth card can join a stack as a joker of the selected rank", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [1, 14, 27, 40, 104, 8, 7],
+      [5, 6],
+    ],
+    19,
+    [],
+  );
+  for (const card of [14, 1, 27, 40]) await byCard(page, card).click();
+  await expect(commit(page)).toContainText("+8");
+  await byCard(page, 104).click();
+  await expect(button(page, "Rank 3")).toBeDisabled();
+  await expect(button(page, "Rank 2")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "Diamonds").click();
+  await expect(commit(page)).toContainText("+10");
+  await byCard(page, 1).dragTo(page.locator(".makao-pile"));
+  await expect(hand(page)).toHaveCount(2);
+  await expect(page.locator(".makao-pile")).toHaveAccessibleName(
+    "+10, Joker as 2 of diamonds",
+  );
   expect(watched.errors).toEqual([]);
 });
 
@@ -452,9 +664,9 @@ test("a missed call is harmless by default and dropping a third card plays the w
   await expect(button(page, "Stop Makao!")).toHaveCount(0);
   await expect(page.locator(".turn-info")).not.toContainText("missed Makao");
   await byCard(page, 17).click();
-  await byCard(page, 4).dragTo(target);
-  await expect(commit(page)).toBeDisabled();
-  await expect(page.locator(".turn-info")).toContainText("Add a third card");
+  await byCard(page, 4).click();
+  await expect(commit(page)).toBeEnabled();
+  await expect(page.locator(".turn-info")).toContainText("2 cards selected");
   await button(page, "Makao!").click();
   await byCard(page, 30).dragTo(target);
   await expect(hand(page)).toHaveCount(1);
@@ -594,7 +806,7 @@ test("the effect preview stays visible alongside both Makao calls on a narrow ph
     ],
     32,
     [19],
-    true,
+    { stopMakao: true },
   );
   await byCard(page, 6).click();
   await commit(page).click();
