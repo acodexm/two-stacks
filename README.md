@@ -1,6 +1,6 @@
-# Two Stacks
+# Two Stacks and Makao
 
-A browser card game for two to six players. Pick a name, play one card on each stack and finish closest to zero to win a round. The player with the most round wins takes the match. Play solo against one to five computer opponents or share a room with friends. Players need no accounts.
+Two card games for two to six players. In **Two Stacks**, play to both stacks and finish closest to zero. In **Makao**, shed your last card before anyone else. Play solo against one to five computer opponents or share a room with friends. Players need no accounts.
 
 ## Play locally
 
@@ -13,12 +13,13 @@ npm run play
 
 Open the address printed by the server, usually [127.0.0.1:8787](http://127.0.0.1:8787/). The launcher sets up a local database automatically. On later visits, `npm start` reuses the last build. Use `npm run play` after source changes. Stop the server with Ctrl+C.
 
+- Select **Two Stacks** or **Makao** above the play buttons. The title, cards, settings and **How to play** guide follow your choice. The menu link `/?game=makao` opens directly on Makao.
 - **Play solo** lets you choose a portrait, name, number of opponents and Relaxed or Clever play.
 - Choose **Play with friends** and **Create room**, then select **Share**. Friends open the link, confirm their name and select **Join room**. The room code is already included. Names are unique within each room, ignoring case.
 - **Copy link** copies the same invite. When the device has no share menu, **Share** copies the link or shows a selectable link. Friends can also use **Join with code** and the six characters shown in the lobby.
 - Choose **English** or **Polski** with the globe on the main menu, in the lobby, on an invitation or in **How to play**. The first visit uses the browser’s preferred supported language. Players at the same table can use different languages.
 - For a mixed table, the host can add individual computer players or turn on **Fill empty seats with bots**. With this switch on, the remaining seats stay open to friends until the host chooses **Start game**. Two people and four bots, for instance, make a full table of six.
-- **How to play** includes a scoring calculator. Change the two ranks to try different plays.
+- The Two Stacks guide includes a scoring calculator. The Makao guide explains special cards, calls and the active rules at your table.
 
 A loopback link works on the host computer only. To try two players there, open the link in a private window or another browser. Each player needs a separate tab session.
 
@@ -34,7 +35,7 @@ Open the **network address printed by the launcher** on the host computer before
 
 The launcher listens on a private IPv4 address on port 8788. Set `TABLE_HOST` to choose another detected local address if several are available. This mode uses plain HTTP and is intended for a trusted LAN. For internet play, publish the server-backed project over HTTPS.
 
-## Playing a round
+## Playing Two Stacks
 
 1. Shuffle a standard 52-card deck without jokers. Deal six private cards to each seat. Two face-up cards start the stacks and the rest form a face-down draw pile in the middle.
 2. The first deal of a match has a random starter. In later rounds the player with the most negative score from the previous round starts. Tied starters are chosen at random. Each round starts at zero.
@@ -53,17 +54,36 @@ Each rank strictly between the two cards on the shortest path costs one point. S
 | 5 on 3 or 3 on 5 | 4 | −1 |
 | 2 on Q | K and A | −2 |
 
-### Winning a match
+## Playing Makao
 
-- Choose **Rounds per match** before dealing. Both modes default to four rounds and allow one to twenty. A room host can change this in the lobby.
+The base game follows the [HoldemShop Makao guide](https://holdemshop.pl/blog/news/makao-zasady-popularnej-gry-karcianej). Deal five cards each and start with a 5–10. A random player leads each round. The first empty hand wins.
+
+- Match rank or suit. Tap or drag one card, or select three or four of a rank in order. Only the first needs to fit. The last becomes the top card. Confirm to play.
+- Draw one instead and play just that card or pass. A mismatch ends the turn automatically.
+- Twos and threes build a draw attack. K♥ adds five against the next player and K♠ targets the previous player. After a response, play continues clockwise from the responder. Fours stack skipped turns. Aces choose a suit, jacks request a rank, and queens are wild outside active effects.
+- Select **Makao!** before confirming a play that leaves one card. The next player can add **Stop Makao!** to their play to penalize a missed call by five cards.
+
+Both house rules start **off**. The host can change either in setup or the lobby.
+
+| Players at the deal | Decks | Jokers when enabled |
+| --- | ---: | ---: |
+| 2–4 | 1 | 3 |
+| 5–6 | 2 | 6 |
+
+Each joker can represent any face. Choose its rank and suit, then follow that card’s rules. **Safe queen** lets Q♠ cancel the whole draw attack, including stacked twos, threes and attacking kings.
+
+## Winning a match
+
+- Use **−** and **+** or type a number into **Rounds per match** before dealing. Both games default to four rounds and allow one to twenty. A room host can change this in the lobby.
 - The scoreboard beside the table marks each round winner with a check and shows total wins. On smaller screens, open it with the trophy button. Use the arrows to review earlier rounds in a long match.
 - Each completed round is worth one win, including a round settled by tie-breaks. The most wins takes the match. Penalty points reset with each deal and never decide the match standings.
 - If first place is tied, the host can choose **Play one more round** for everyone or **Finish as a draw** to share first place. A further tie brings back the same choice.
 - **New match** clears wins and deals to the same players. **Back to lobby** clears the match and frees seats filled automatically, keeping any bots added individually.
 
-### Rooms and reconnecting
+## Rooms and reconnecting
 
-- Refresh the same tab to resume a seat. The tab keeps its private seat key in session storage. The invitation contains only the room code. The browser remembers the name, portrait, sound and language settings.
+- On the hosted game, the server stores the room, game rules, hands and match progress in Cloudflare D1. A rematch keeps the room settings. A new room starts with the defaults.
+- Refresh the same tab to resume a seat. The tab keeps its private seat key in session storage. An invitation carries the room code and, for Makao, the game choice. Each browser remembers its own name, portrait, sound and language in local storage.
 - An absent player appears away after about 30 seconds. After about a minute, a computer can cover their turns while others are connected. An active guest can take over as host. Reconnecting with the original tab reclaims control of the hand.
 - Choosing **Leave game** gives up that seat. In a running multiplayer game, a computer takes over if other players remain. The host can return to the lobby between rounds to change the lineup.
 - Open **Turn history** to see scores and up to 50 recent events. Unused rooms expire after 24 hours. An explicit departure by the last human closes a room.
@@ -91,6 +111,6 @@ No external account service, API key or separate multiplayer server is needed. T
 
 Browser tests use installed Chrome when available. Run `npx playwright install chromium` if needed. Install Firefox and WebKit with `npx playwright install firefox webkit` and set `TABLE_BROWSER` to `firefox` or `webkit` to test those engines. Set `TABLE_TEST_URL` to a running local game to skip the test server. Browser tests create temporary rooms, so use a local test instance.
 
-The [rules](game/rules.ts) and [computer players](game/bot.ts) are independent of rendering. The [table endpoint](app/api/table/route.ts) validates each command, checks the seat and the room revision, and returns only the caller's hand and public table state. [Versioned database writes](db/store.ts) prevent two concurrent moves from both applying. Clients poll for changes and advance due computer turns through the server.
+Each game has its own rules and computer players. See [Two Stacks rules](game/rules.ts), [Two Stacks bots](game/bot.ts), [Makao rules](game/makao.ts) and [Makao bots](game/makao-bot.ts). The [table endpoint](app/api/table/route.ts) validates each command, checks the seat and the room revision, and returns only the caller's hand and public table state. [Versioned database writes](db/store.ts) prevent two concurrent moves from both applying. Clients poll for changes and advance due computer turns through the server.
 
 The [opening scene](components/fan-scene.ts) uses Three.js with a canvas fallback. Cards animate from their positions on the table and honor reduced-motion preferences. See [the artwork and generation prompts](ART.md) and [the design system](DESIGN.md) for the visual sources.

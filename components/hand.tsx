@@ -1,5 +1,12 @@
 "use client";
-import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from "react";
+import { createPortal } from "react-dom";
 import type { Card, Stack } from "@/game/cards";
 import { useLanguage } from "./language";
 import { CardFace } from "./cards";
@@ -7,10 +14,12 @@ import { CardFace } from "./cards";
 interface HandProps {
   cards: Card[];
   disabled: boolean;
-  selected: Card | null;
+  selected: Card | Card[] | null;
+  available?: (card: Card) => boolean;
+  declared?: (card: Card) => Card | undefined;
   fresh: Card[];
   pick: (c: Card) => void;
-  over: (c: Card | null) => void;
+  over?: (c: Card | null) => void;
   dragTarget: (s: Stack | null) => void;
   drop: (card: Card, stack: Stack) => void;
 }
@@ -19,9 +28,10 @@ type Gesture = {
   card: Card;
   startX: number;
   startY: number;
+  origin?: DOMRect;
   dragged: boolean;
 };
-type Drag = { card: Card; dx: number; dy: number };
+type Drag = { card: Card; dx: number; dy: number; origin?: DOMRect };
 
 function hitStack(x: number, y: number): Stack | null {
   for (const node of document.querySelectorAll<HTMLElement>("[data-stack]")) {
@@ -41,6 +51,8 @@ export function Hand({
   cards,
   disabled,
   selected,
+  available,
+  declared,
   fresh,
   pick,
   over,
@@ -51,6 +63,13 @@ export function Hand({
   const gesture = useRef<Gesture | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const skipClick = useRef(false);
+  const long = Array.isArray(selected) && cards.length > 8;
+  const newest = long ? fresh.at(-1) : undefined;
+  const drawn = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    // After drawing, the new card may be the only legal move in a long hand.
+    drawn.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [newest]);
   function down(e: PointerEvent<HTMLButtonElement>, card: Card) {
     if (disabled || e.button !== 0 || !e.isPrimary) return;
     skipClick.current = false;
@@ -59,6 +78,9 @@ export function Hand({
       card,
       startX: e.clientX,
       startY: e.clientY,
+      origin: long
+        ? e.currentTarget.querySelector(".in-hand")?.getBoundingClientRect()
+        : undefined,
       dragged: false,
     };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -70,8 +92,8 @@ export function Hand({
       dy = e.clientY - g.startY;
     if (!g.dragged && Math.hypot(dx, dy) < 7) return;
     g.dragged = true;
-    setDrag({ card: g.card, dx, dy });
-    over(g.card);
+    setDrag({ card: g.card, dx, dy, origin: g.origin });
+    over?.(g.card);
     dragTarget(hitStack(e.clientX, e.clientY));
   }
   function up(e: PointerEvent<HTMLButtonElement>, cancelled = false) {
@@ -83,13 +105,13 @@ export function Hand({
       const stack = hitStack(e.clientX, e.clientY);
       if (!cancelled && stack !== null && !disabled) drop(g.card, stack);
       setDrag(null);
-      over(null);
+      over?.(null);
       dragTarget(null);
     }
   }
   return (
     <div
-      className="hand"
+      className={"hand" + (long ? " long-hand" : "")}
       aria-label={t.hand}
       role="group"
       style={{ "--gaps": Math.max(cards.length - 1, 1) } as CSSProperties}
@@ -99,7 +121,10 @@ export function Hand({
         const angle =
           Math.min(5.5, 26 / Math.max(1, cards.length - 1)) * offset;
         const held = drag?.card === card;
-        const isPicked = selected === card;
+        const order = Array.isArray(selected) ? selected.indexOf(card) : -1;
+        const isPicked = selected === card || order !== -1;
+        const unavailable = !!available && !available(card);
+        const as = declared?.(card);
         const style = {
           "--offset": offset,
           "--angle": angle + "deg",
@@ -111,17 +136,23 @@ export function Hand({
         return (
           <button
             key={card}
+            ref={newest === card ? drawn : undefined}
             className={
               "hand-card" +
+              (unavailable ? " unavailable" : "") +
               (held ? " dragging" : "") +
               (isPicked ? " picked" : "")
             }
             style={style}
-            disabled={disabled}
+            disabled={disabled || unavailable}
             aria-label={
-              t.cardName(card) + (fresh.includes(card) ? t.drawnCard : "")
+              t.cardName(card) +
+              (as === undefined
+                ? ""
+                : " " + t.makao.as + " " + t.cardName(as)) +
+              (fresh.includes(card) ? t.drawnCard : "")
             }
-            data-angle={held ? 0 : angle}
+            data-angle={held || long ? 0 : angle}
             data-movable={card}
             data-card={card}
             aria-pressed={isPicked}
@@ -138,23 +169,43 @@ export function Hand({
             onPointerCancel={(e) => up(e, true)}
             onLostPointerCapture={(e) => up(e, true)}
             onPointerEnter={(e) => {
-              if (!drag && !disabled && e.pointerType === "mouse") over(card);
+              if (!drag && !disabled && e.pointerType === "mouse") over?.(card);
             }}
             onPointerLeave={() => {
-              if (!drag) over(null);
+              if (!drag) over?.(null);
             }}
             onFocus={(e) => {
-              if (e.currentTarget.matches(":focus-visible")) over(card);
+              if (e.currentTarget.matches(":focus-visible")) over?.(card);
             }}
-            onBlur={() => over(null)}
+            onBlur={() => over?.(null)}
           >
             <span className="in-hand">
-              <CardFace card={card} />
+              <CardFace card={as ?? card} />
+              {order !== -1 &&
+                Array.isArray(selected) &&
+                selected.length > 1 && (
+                  <span className="pick-order">{order + 1}</span>
+                )}
               {fresh.includes(card) && <span className="fresh">{t.fresh}</span>}
             </span>
           </button>
         );
       })}
+      {/* Keep a dragged card visible outside the scrolling strip. */}
+      {drag?.origin &&
+        createPortal(
+          <div
+            className="travelling"
+            aria-hidden="true"
+            style={{
+              width: drag.origin.width,
+              transform: `translate(${drag.origin.left + drag.dx}px, ${drag.origin.top + drag.dy}px)`,
+            }}
+          >
+            <CardFace card={declared?.(drag.card) ?? drag.card} />
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

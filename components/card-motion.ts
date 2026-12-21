@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 import type { Card } from "@/game/cards";
-import type { GameView } from "@/game/rules";
+import type { RoundView } from "@/game/protocol";
+import { playedFace } from "@/game/makao";
 import { sound } from "./audio";
 import { printCard, type Print } from "./card-art";
 
@@ -36,13 +37,14 @@ function fly(
   flip: boolean,
   reveal?: HTMLElement,
   oldTop?: Card,
+  back: Print = "back",
 ) {
   const node = document.createElement("div");
   node.className = "travelling";
   node.setAttribute("aria-hidden", "true");
   node.style.width = end.w + "px";
   node.appendChild(copyPrint(card));
-  if (flip) node.appendChild(copyPrint("back"));
+  if (flip) node.appendChild(copyPrint(back));
   document.body.appendChild(node);
   const scale = start.w / end.w;
   const dx = end.x - start.x,
@@ -118,11 +120,12 @@ function fly(
 
 export function useCardMotion(
   root: RefObject<HTMLDivElement | null>,
-  game: GameView,
+  game: RoundView,
   me: number,
   reduced: boolean,
 ) {
-  const prior = useRef<GameView | null>(null);
+  const prior = useRef<RoundView | null>(null);
+  const handPoses = useRef(new Map<Card, Pose>());
   const active = useRef(new Set<() => void>());
   const pending = useRef(new Map<Card, Pose>());
   function prepare() {
@@ -162,7 +165,12 @@ export function useCardMotion(
       scene!.querySelector<HTMLElement>('[data-movable="' + id + '"]');
     const top = (index: number) =>
       scene!.querySelector<HTMLElement>('[data-top="' + index + '"]')!;
-    const deal = !before || game.tiebreak > before.tiebreak;
+    const tops = game.kind === "makao" ? [game.top] : game.tops;
+    const deal =
+      (!before && !game.sequence) ||
+      (game.kind === "stacks" &&
+        before?.kind === "stacks" &&
+        game.tiebreak > before.tiebreak);
     if (deal) {
       sound("deal");
       const time = before ? 500 : 0;
@@ -171,7 +179,7 @@ export function useCardMotion(
         if (node) run(card, start, pose(node), time + 80 * i, 380, true, node);
       });
       if (!before)
-        game.tops.forEach((card, i) => {
+        tops.forEach((card, i) => {
           const dest = top(i);
           run(card, start, pose(dest), 270 + 100 * i, 390, true, dest);
         });
@@ -184,34 +192,119 @@ export function useCardMotion(
           run("back", start, to, time + 120 * i + seat * 24, 315, false);
       });
     }
+    function react(seat: number, happy: boolean) {
+      if (reduced) return;
+      const owner =
+        seat === me
+          ? scene?.querySelector(".self")
+          : occupant(seat)?.closest(".opponent");
+      owner
+        ?.querySelector(".avatar")
+        ?.animate(
+          happy
+            ? [
+                { transform: "translateY(0)" },
+                { transform: "translateY(-9px) rotate(-12deg) scale(1.09)" },
+                { transform: "translateY(1px) rotate(6deg) scale(.96)" },
+                { transform: "translateY(-3px) rotate(-3deg)" },
+                { transform: "translateY(0)" },
+              ]
+            : [
+                { transform: "rotate(0)" },
+                { transform: "rotate(-13deg) translateX(-3px)" },
+                { transform: "rotate(10deg) translateX(3px)" },
+                { transform: "rotate(-7deg) translateX(-2px)" },
+                { transform: "rotate(0)" },
+              ],
+          { duration: 540, delay: 220, easing: "ease-out" },
+        );
+    }
     for (const event of events) {
       if (event.kind === "draw") {
         sound("shuffle");
+        const amount = "count" in event ? event.count : 2;
+        if (amount > 1) react(event.actor, false);
         if (event.actor === me) {
           game.hand
             .filter((c) => !before?.hand.includes(c))
+            .slice(0, 8)
             .forEach((card, i) => {
               const node = cardNode(card);
-              if (node) run(card, start, pose(node), i * 125, 430, true, node);
+              if (node)
+                run(
+                  card,
+                  start,
+                  pose(node),
+                  i * Math.min(125, 450 / amount),
+                  430,
+                  true,
+                  node,
+                );
             });
         } else {
           const node = occupant(event.actor);
           if (node) {
             const to = pose(node);
             to.w = Math.min(56, start.w * 0.55);
-            [0, 1].forEach((i) => run("back", start, to, 120 * i, 365, false));
+            for (let i = 0; i < Math.min(6, amount); i++)
+              run(
+                "back",
+                start,
+                to,
+                i * Math.min(120, 450 / amount),
+                365,
+                false,
+              );
           }
         }
       }
+      if (event.kind === "skip") react(event.actor, false);
+      if (event.kind === "makaoPlay") {
+        sound("place");
+        if (event.call || event.blocked || event.cards.length > 1)
+          react(event.actor, true);
+        const dest = top(0);
+        const origin = occupant(event.actor);
+        const last = event.cards.length - 1;
+        if (tops[0] !== playedFace(event.cards[last]) || reduced) continue;
+        event.cards.forEach((p, i) => {
+          const from = origin ? pose(origin) : handPoses.current.get(p.card);
+          if (!from) return;
+          if (origin) from.w = Math.min(65, start.w * 0.57);
+          // A wild flips from the actual jester print to its declared face.
+          run(
+            playedFace(p),
+            from,
+            pose(dest),
+            i * 82,
+            420,
+            !!origin || p.as !== undefined,
+            i === last ? dest : undefined,
+            i === last ? event.previous : undefined,
+            p.as !== undefined ? p.card : "back",
+          );
+        });
+        if (event.blocked)
+          dest.animate(
+            [
+              { transform: "rotate(0)" },
+              { transform: "translateX(-8%) rotate(-12deg)" },
+              { transform: "translateX(10%) rotate(9deg)" },
+              { transform: "rotate(0)" },
+            ],
+            { duration: 420, delay: 420 + 82 * last, easing: "ease-out" },
+          );
+      }
       if (event.kind === "play") {
         sound("place");
+        if (!event.points) react(event.actor, true);
         const actor = occupant(event.actor);
         if (event.actor !== me && actor) {
           const from = pose(actor);
           from.w = Math.min(65, start.w * 0.57);
           event.plays.forEach(({ stack, card, previous }, i) => {
             const node = top(stack);
-            if (game.tops[stack] === card)
+            if (tops[stack] === card)
               run(card, from, pose(node), i * 95, 415, true, node, previous);
           });
         } else if (!reduced) {
@@ -223,6 +316,11 @@ export function useCardMotion(
           );
         }
       }
+    }
+    if (game.kind === "makao" && !reduced) {
+      handPoses.current.clear();
+      for (const node of scene.querySelectorAll<HTMLElement>("[data-card]"))
+        handPoses.current.set(Number(node.dataset.card), pose(node));
     }
     if (
       !reduced &&

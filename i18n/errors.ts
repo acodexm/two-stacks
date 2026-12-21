@@ -6,6 +6,24 @@ const polish = {
   "A table needs 2 to 6 players.": "Przy stole może grać od 2 do 6 osób.",
   "This round is over.": "Ta runda już się skończyła.",
   "Wait for your turn.": "Poczekaj na swoją kolej.",
+  "That action belongs to a different game.": "Ta akcja dotyczy innej gry.",
+  "Play one card or a set of three or four.":
+    "Zagraj jedną kartę, trójkę lub czwórkę kart tej samej wartości.",
+  "Choose distinct cards from your hand.": "Wybierz różne karty z ręki.",
+  "Play the card you drew or pass.": "Zagraj dobraną kartę albo spasuj.",
+  "Choose a face for each joker only.":
+    "Wybierz kartę zastępowaną przez każdego jokera. Pozostałe karty nie mogą się zmieniać.",
+  "Those cards do not match the current play.":
+    "Te karty nie pasują do bieżącego zagrania.",
+  "Choose a suit only when playing an ace.":
+    "Wybierz kolor tylko przy zagrywaniu asa.",
+  "Request a rank from 5 to 10 only when playing a jack.":
+    "Wybierz żądaną wartość od 5 do 10 tylko przy zagrywaniu waleta.",
+  "Call Makao when you have one card left.":
+    "Zgłoś makao, gdy zostaje Ci jedna karta.",
+  "There is no missed Makao call.": "Nikt nie zapomniał zgłosić makao.",
+  "Play a card or draw first.": "Najpierw zagraj albo dobierz kartę.",
+  "You cannot draw now.": "Teraz nie możesz dobrać karty.",
   "The draw pile is locked.": "Talia jest zablokowana.",
   "You already drew two cards this turn.":
     "W tej turze masz już dwie dobrane karty.",

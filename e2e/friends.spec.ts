@@ -5,7 +5,16 @@ import {
   type BrowserContext,
 } from "@playwright/test";
 import { score, type Card, type Pair } from "../game/cards";
-import { button, hand, join, makeRoom, playTurn, quit, watch } from "./helpers";
+import {
+  button,
+  hand,
+  join,
+  makeRoom,
+  playTurn,
+  quit,
+  stacksGame,
+  watch,
+} from "./helpers";
 
 type Player = ReturnType<typeof watch>;
 async function openPlayer(
@@ -96,7 +105,7 @@ test("a copied invite, private hands, a real tie-break, guest refresh and host h
     await expect.poll(() => players.every((p) => p.view()?.game)).toBe(true);
     const hidden = guest.view().game!.hand;
     expect(new Set(players.flatMap((p) => p.view().game!.hand)).size).toBe(12);
-    expect(guest.view().game!.tops).toEqual(host.view().game!.tops);
+    expect(stacksGame(guest.view()).tops).toEqual(stacksGame(host.view()).tops);
     await guest.page.reload();
     await expect(hand(guest.page)).toHaveCount(6);
     expect(
@@ -104,7 +113,7 @@ test("a copied invite, private hands, a real tie-break, guest refresh and host h
         ns.map((n) => Number(n.getAttribute("data-card"))),
       ),
     ).toEqual(hidden);
-    const start = host.view().game!;
+    const start = stacksGame(host.view());
     const leader = start.turn;
     let path = playRoute(
       players[leader].view().game!.hand,
@@ -270,7 +279,7 @@ async function winRound(players: Player[], round: number, winner: number) {
     await expect.poll(() => p.view()?.round).toBe(round);
     await expect(hand(p.page)).toHaveCount(6);
   }
-  const start = players[0].view().game!;
+  const start = stacksGame(players[0].view());
   const first = players[start.turn],
     second = players[1 - start.turn];
   const route = () =>
@@ -312,7 +321,8 @@ test("a shared two-round match offers an extra deal at one win each and resets a
     await expect(host.page.getByLabel("Rounds per match")).toHaveValue("4");
     await join(guest.page, link, "Kai");
     await expect(host.page.locator(".lobby-players li")).toHaveCount(2);
-    await host.page.getByLabel("Rounds per match").selectOption("2");
+    await host.page.getByLabel("Rounds per match").fill("2");
+    await host.page.getByLabel("Rounds per match").blur();
     await expect(guest.page.locator(".guest-settings")).toContainText(
       "2 rounds",
     );
@@ -391,7 +401,7 @@ test("host can reserve remaining seats for bots while friends join and see long 
     await host.page.goto("/");
     await button(host.page, "Play with friends").click();
     await host.page.getByLabel("Your name").fill("Moss");
-    await host.page.getByLabel("Rounds per match").selectOption("10");
+    await host.page.getByLabel("Rounds per match").fill("10");
     await expect(toggle).not.toBeChecked();
     await toggle.check();
     await button(host.page, "Create room").click();

@@ -20,7 +20,7 @@ export const CardFace = memo(function CardFace({
     const initial = printCard(card, large);
     paint(initial);
     let live = true;
-    readyArt().then(() => {
+    readyArt(card).then(() => {
       if (!live) return;
       const loaded = printCard(card, large);
       if (loaded !== initial) paint(loaded);

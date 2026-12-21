@@ -4,6 +4,7 @@ import {
   useId,
   useRef,
   useState,
+  useSyncExternalStore,
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
@@ -19,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { tableURL } from "./use-table";
+import { gameName, type GameRules } from "@/game/protocol";
 import { localizeError } from "@/i18n/errors";
 import { useLanguage } from "./language";
 
@@ -41,6 +43,11 @@ export function IconButton({
   );
 }
 
+function watchFullscreen(change: () => void) {
+  document.addEventListener("fullscreenchange", change);
+  return () => document.removeEventListener("fullscreenchange", change);
+}
+
 export function Controls({
   muted,
   toggleSound,
@@ -53,23 +60,18 @@ export function Controls({
   children?: ReactNode;
 }) {
   const { t } = useLanguage();
-  const [full, setFull] = useState(false);
-  const [supported, setSupported] = useState(false);
-  useEffect(() => {
-    function refresh() {
-      setFull(!!document.fullscreenElement);
-    }
-    setSupported(!!document.fullscreenEnabled);
-    refresh();
-    document.addEventListener("fullscreenchange", refresh);
-    return () => document.removeEventListener("fullscreenchange", refresh);
-  }, []);
+  const [failed, setFailed] = useState(false);
+  const full = useSyncExternalStore(
+    watchFullscreen,
+    () => (document.fullscreenEnabled ? !!document.fullscreenElement : null),
+    () => null,
+  );
   async function toggleFull() {
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {
-      setSupported(false);
+      setFailed(true);
     }
   }
   return (
@@ -83,7 +85,7 @@ export function Controls({
       <IconButton label={muted ? t.soundOn : t.mute} onClick={toggleSound}>
         {muted ? <VolumeX /> : <Volume2 />}
       </IconButton>
-      {supported && (
+      {full !== null && !failed && (
         <IconButton
           className="fullscreen"
           label={full ? t.exitFullscreen : t.fullscreen}
@@ -146,14 +148,20 @@ export function Sheet({
   );
 }
 
-export function Invite({ code }: { code: string }) {
+export function Invite({
+  code,
+  kind,
+}: {
+  code: string;
+  kind: GameRules["kind"];
+}) {
   const { t } = useLanguage();
   const [status, setStatus] = useState<
     "idle" | "sharing" | "copying" | "copied" | "manual"
   >("idle");
   const busy = status === "sharing" || status === "copying";
   const input = useRef<HTMLInputElement>(null);
-  const url = tableURL(code);
+  const url = tableURL(code, false, kind);
   useEffect(() => {
     if (status === "manual") {
       input.current?.focus();
@@ -187,7 +195,11 @@ export function Invite({ code }: { code: string }) {
     }
   }
   async function share() {
-    const data = { title: "Two Stacks", text: t.inviteText, url };
+    const data = {
+      title: gameName(kind),
+      text: t.inviteText(gameName(kind)),
+      url,
+    };
     try {
       if (
         navigator.share &&

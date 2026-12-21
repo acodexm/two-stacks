@@ -221,15 +221,6 @@
 .room-input {
   letter-spacing: 0.16em;
 }
-.stepper {
-  gap: 10px;
-}
-.stepper output {
-  font-size: 1.15rem;
-  font-weight: 950;
-  min-width: 1em;
-  text-align: center;
-}
 .setting-row {
   font-weight: 850;
 }
@@ -327,6 +318,7 @@
 .lobby {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: clamp(14px, 2.4dvh, 22px);
   width: 100%;
@@ -336,7 +328,7 @@
   transform: rotate(-3deg);
 }
 .paper-panel {
-  width: min(500px, calc(100vw - 34px));
+  width: min(500px, 100%);
 }
 .lobby-heading span {
   color: var(--muted);

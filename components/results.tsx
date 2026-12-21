@@ -1,9 +1,17 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Club, Crown, Diamond, Heart, Spade, Trophy } from "lucide-react";
-import { isRed, points, rankText, suit, type Card } from "@/game/cards";
-import type { TableView } from "@/game/protocol";
-import type { Event, GameView } from "@/game/rules";
+import {
+  isJoker,
+  isRed,
+  points,
+  rankText,
+  suit,
+  type Card,
+} from "@/game/cards";
+import type { MakaoEvent } from "@/game/makao";
+import type { RoundView, TableView } from "@/game/protocol";
+import type { Event } from "@/game/rules";
 import { sound } from "./audio";
 import { useLanguage } from "./language";
 import { Avatar } from "./cards";
@@ -13,6 +21,7 @@ import type { TableClient } from "./use-table";
 
 function SmallCard({ card }: { card: Card }) {
   const { t } = useLanguage();
+  if (isJoker(card)) return <b>{t.cardName(card)}</b>;
   const Mark = [Spade, Heart, Club, Diamond][suit(card)];
   return (
     <span
@@ -24,16 +33,55 @@ function SmallCard({ card }: { card: Card }) {
     </span>
   );
 }
-function Entry({ event, table }: { event: Event; table: TableView }) {
+function Entry({
+  event,
+  table,
+}: {
+  event: Event | MakaoEvent;
+  table: TableView;
+}) {
   const { t } = useLanguage();
   if (event.kind === "recycle") return <>{t.reshuffled}</>;
   const name = table.seats[event.actor].name;
   if (event.kind === "draw")
     return (
       <>
-        <b>{name}</b> {t.logDraw}
+        <b>{name}</b>{" "}
+        {"count" in event ? t.logMakaoDraw(event.count) : t.logDraw}
+        {"penalty" in event && event.penalty && " " + t.makao.penalty + "."}
       </>
     );
+  if (event.kind === "skip" || event.kind === "pass")
+    return (
+      <>
+        <b>{name}</b> {event.kind === "skip" ? t.makao.skipped : t.makao.passed}
+      </>
+    );
+  if (event.kind === "makaoPlay") {
+    const note = event.blocked
+      ? t.makao.block
+      : t.makao.effectName(event.effect);
+    return (
+      <div className="makao-entry">
+        <b dir="auto">{name}</b> {t.makao.played}{" "}
+        {event.cards.map(({ card, as }) => (
+          <span key={card}>
+            <SmallCard card={card} />
+            {as !== undefined && (
+              <>
+                {" "}
+                {t.makao.as} <SmallCard card={as} />
+              </>
+            )}
+          </span>
+        ))}
+        {note && " · " + note}
+        {event.call && <b> {t.makao.call}</b>}
+        {event.stop && <b> {t.makao.stop}</b>}
+        {event.finish && <b> {t.makao.finish}</b>}
+      </div>
+    );
+  }
   if (event.kind === "tie")
     return (
       <>
@@ -73,14 +121,20 @@ export function GameLog({
   close,
 }: {
   table: TableView;
-  game: GameView;
+  game: RoundView;
   close: () => void;
 }) {
   const { t } = useLanguage();
   return (
     <Sheet title={t.history} className="game-log" onClose={close}>
       <p>
-        {roundLabel(table, t)} · {t.closest}
+        {roundLabel(table, t)} ·{" "}
+        {game.kind === "makao" ? t.makao.firstOut : t.closest}
+        {table.rules.kind === "makao" && (
+          <small className="log-rules">
+            {t.makaoOptions(table.rules, table.seats.length)}
+          </small>
+        )}
       </p>
       <ul className="log-scores">
         {table.seats.map((s, i) => (
@@ -89,7 +143,7 @@ export function GameLog({
             <strong dir="auto">{s.name}</strong>
             {i === table.me ? " " + t.youNote : ""}
             <span>{t.cardCount(game.players[i].count)}</span>
-            <b>{points(game.players[i].score)}</b>
+            {game.kind === "stacks" && <b>{points(game.players[i].score)}</b>}
           </li>
         ))}
       </ul>
@@ -111,7 +165,7 @@ export function GameLog({
 
 interface ResultProps {
   table: TableView;
-  game: GameView;
+  game: RoundView;
   client: TableClient;
   reduced: boolean;
   log: () => void;
@@ -144,9 +198,23 @@ export function Result({
     return () => clearTimeout(timer);
   }, [own, reduced]);
   if (!ready || game.winner === null) return null;
+  const tie = game.kind === "stacks" ? game.tiebreak : 0;
   const order = table.seats
-    .map((s, i) => ({ ...s, i, ...game.players[i] }))
-    .sort((a, b) => b.stage - a.stage || b.score - a.score);
+    .map((s, i) => {
+      const p = game.players[i];
+      return {
+        ...s,
+        i,
+        count: p.count,
+        stage: "stage" in p ? p.stage : 0,
+        score: "score" in p ? p.score : 0,
+      };
+    })
+    .sort((a, b) =>
+      game.kind === "makao"
+        ? a.count - b.count
+        : b.stage - a.stage || b.score - a.score,
+    );
   const host = table.host === table.me;
   const online = table.mode === "friends";
   const winName = table.seats[result?.leaders[0] ?? game.winner].name;
@@ -185,8 +253,7 @@ export function Result({
         <>
           <p>
             {t.roundComplete(
-              roundLabel(table, t) +
-                (game.tiebreak > 0 ? " · " + t.tie(game.tiebreak) : ""),
+              roundLabel(table, t) + (tie > 0 ? " · " + t.tie(tie) : ""),
             )}
           </p>
           <ul className="standings">
@@ -203,12 +270,14 @@ export function Result({
                 </span>
                 {i === 0 && <Crown />}
                 <b>
-                  {points(s.score)} {t.pts}
+                  {game.kind === "makao"
+                    ? t.cardCount(s.count)
+                    : points(s.score) + " " + t.pts}
                 </b>
               </li>
             ))}
           </ul>
-          {game.tiebreak > 0 && <p className="result-note">{t.tieNote}</p>}
+          {tie > 0 && <p className="result-note">{t.tieNote}</p>}
         </>
       )}
       <Message error={client.error} />

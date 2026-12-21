@@ -1,0 +1,243 @@
+import { rank, type Card } from "../game/cards";
+import type { MakaoEffect } from "../game/makao";
+import type { Language } from "./messages";
+
+export function makaoText(language: Language) {
+  const pl = language === "pl";
+  const text = (english: string, polish: string) => (pl ? polish : english);
+  const suits = pl
+    ? ["Pik", "Kier", "Trefl", "Karo"]
+    : ["Spades", "Hearts", "Clubs", "Diamonds"];
+  const skip = (n: number) =>
+    pl
+      ? "Pomiń " + n + (n === 1 ? " turę" : n <= 4 ? " tury" : " tur")
+      : "Skip " + n + (n === 1 ? " turn" : " turns");
+  const draw = (n: number) => text("Draw ", "Dobierz ") + n;
+  const request = (n: number) => text("Rank ", "Żądanie ") + n;
+  const block = text("Attack blocked!", "Atak zablokowany!");
+  const queen = text("Any card", "Dowolna karta");
+  const effectName = (effect: MakaoEffect) => {
+    switch (effect?.kind) {
+      case "attack":
+        return "+" + effect.count;
+      case "demand":
+        return request(effect.rank);
+      case "suit":
+        return suits[effect.suit];
+      case "skip":
+        return skip(effect.count);
+      default:
+        return "";
+    }
+  };
+  return {
+    draw,
+    skip,
+    suits,
+    block,
+    effectName,
+    queen,
+    pile: text("Discard pile", "Stos kart"),
+    table: text("At this table", "Przy tym stole"),
+    pass: text("Pass", "Pasuj"),
+    call: "Makao!",
+    stop: "Stop Makao!",
+    finish: text("Makao and out!", "Makao i po makale!"),
+    chooseSuit: text("Choose a suit", "Wybierz kolor"),
+    chooseRank: text("Request a rank", "Wybierz wartość"),
+    jokerAs: text("Play joker as…", "Zagraj jokera jako…"),
+    jokerRank: text("Joker rank", "Wartość jokera"),
+    pickRank: text(
+      "Pick a rank, then a suit.",
+      "Wybierz wartość, a potem kolor.",
+    ),
+    rankRequest: text(
+      "Everyone must play this rank, including you.",
+      "Każdy musi zagrać kartę tej wartości, także Ty.",
+    ),
+    rank: (r: string) => text("Rank ", "Wartość ") + r,
+    as: text("as", "jako"),
+    completeSet: text(
+      "Add a third card or remove one.",
+      "Dodaj trzecią kartę albo odłóż jedną.",
+    ),
+    set: (n: number) =>
+      text(n + " cards selected.", "Wybrano " + n + " karty."),
+    addSet: text(
+      "You can add two more of this rank.",
+      "Możesz dodać jeszcze dwie karty tej wartości.",
+    ),
+    match: text(
+      "Match the suit or rank, or draw one.",
+      "Dopasuj kolor lub wartość albo dobierz kartę.",
+    ),
+    playDrawn: text(
+      "Play your new card or pass.",
+      "Zagraj dobraną kartę albo spasuj.",
+    ),
+    noMatch: text(
+      "No match. Draw one card.",
+      "Brak pasującej karty. Dobierz jedną.",
+    ),
+    wait: text("Play a 4 or skip your turn.", "Zagraj 4 lub pomiń turę."),
+    defend: text(
+      "Counter the attack or take the cards.",
+      "Przebij atak albo dobierz karty.",
+    ),
+    demand: (n: number, jack: boolean) =>
+      jack
+        ? text(
+            "Play " + n + " or change the request with a jack.",
+            "Zagraj " + n + " lub zmień żądanie waletem.",
+          )
+        : text(
+            "Play " + n + " if you have it.",
+            "Jeśli masz kartę o wartości " + n + ", zagraj ją.",
+          ),
+    suitRequest: (n: number) =>
+      text("Play the chosen suit or an ace.", "Zagraj żądany kolor albo asa.") +
+      " · " +
+      suits[n],
+    lastCard: text(
+      "Call Makao before you play.",
+      "Zgłoś makao przed zagraniem.",
+    ),
+    missed: (name: string) =>
+      text(name + " missed Makao!", name + " nie zgłasza makao!"),
+    firstOut: text(
+      "First to empty their hand wins.",
+      "Wygrywa pierwsza osoba bez kart.",
+    ),
+    skipped: text("skipped a turn.", "pomija turę."),
+    passed: text("passed.", "pasuje."),
+    penalty: text("Missed Makao", "Brak makao"),
+    played: text("played", "zagrywa"),
+    requirements: (effect: MakaoEffect, top: Card) =>
+      effectName(effect) || (rank(top) === 11 ? queen : ""),
+  };
+}
+
+export const makaoGuides = {
+  en: {
+    tabs: ["Your turn", "Action cards", "Winning"],
+    next: ["See action cards", "How to win", "Got it"],
+    pages: [
+      [
+        [
+          "Get rid of your cards first.",
+          "Each player starts with five. Use one deck for 2–4 people and two for 5–6. A card from 5 to 10 starts the pile.",
+        ],
+        [
+          "Match rank or suit.",
+          "Tap or drag a card, then confirm. You can play one card or a set of three or four of the same rank. The first must fit. The last stays on top.",
+        ],
+        [
+          "You can draw instead.",
+          "Play just the new card if it fits, or pass. If it doesn’t fit, your turn ends. When the deck runs out, keep the top card and shuffle the rest of the pile.",
+        ],
+      ],
+      [
+        [
+          "2 and 3",
+          "The next player draws that many or adds to the attack with the same rank, a suited 2 or 3, or an attacking king of that suit.",
+        ],
+        [
+          "K♥ and K♠",
+          "Hearts attacks the next player for five. Spades attacks the previous player for five. Counter with a 2 or 3 of that suit. The other kings are ordinary cards.",
+        ],
+        [
+          "4",
+          "Play another 4 to pass the skips on, or miss one turn for each 4. Paused players avoid attacks.",
+        ],
+        [
+          "Jack",
+          "Request 5–10. Everyone, including you, must play that rank on their next turn or draw if they lack it. A jack can change the request while a jack is on top.",
+        ],
+        ["Ace", "Choose a suit. Play that suit or another ace."],
+        [
+          "Queen",
+          "Goes on anything and accepts anything unless an action is pending.",
+        ],
+      ],
+      [
+        [
+          "One card left?",
+          "Choose Makao! before confirming your play. If you forget, the next player can add Stop Makao! to their play and make you draw five.",
+        ],
+        [
+          "Empty hand?",
+          "You win immediately. Finish with three or four cards and the table calls “Makao and out!” for you. Most round wins takes the match. Tied leaders can share first place or play another round with everyone.",
+        ],
+        [
+          "Optional jokers",
+          "Add three per deck. Pick any rank and suit. The joker follows all the rules of the card it represents.",
+        ],
+        [
+          "Optional safe queen",
+          "Q♠ cancels the entire draw attack from a 2, 3, K♥ or K♠, even when suits differ.",
+        ],
+      ],
+    ],
+  },
+  pl: {
+    tabs: ["Twój ruch", "Karty funkcyjne", "Wygrana"],
+    next: ["Karty funkcyjne", "Jak wygrać?", "Rozumiem"],
+    pages: [
+      [
+        [
+          "Pozbądź się kart jako pierwszy.",
+          "Każdy dostaje pięć kart. Dla 2–4 osób używamy jednej talii, dla 5–6 dwóch. Stos otwiera karta od 5 do 10.",
+        ],
+        [
+          "Dopasuj kolor lub wartość.",
+          "Dotknij karty lub przeciągnij ją na stos i zatwierdź ruch. Możesz zagrać jedną kartę albo trzy lub cztery tej samej wartości. Pierwsza musi pasować, ostatnia zostaje na wierzchu.",
+        ],
+        [
+          "Możesz też dobrać kartę.",
+          "Jeśli pasuje, zagraj ją lub spasuj. Jeśli nie, kończysz turę. Gdy zabraknie kart, na stosie zostaje wierzchnia karta, a resztę tasujemy.",
+        ],
+      ],
+      [
+        [
+          "2 i 3",
+          "Kolejny gracz dobiera tyle kart albo powiększa atak. Może zagrać tę samą wartość lub 2, 3 albo atakującego króla w tym samym kolorze.",
+        ],
+        [
+          "K♥ i K♠",
+          "Kier atakuje następną osobę za pięć kart, a pik poprzednią. Atak można przebić dwójką lub trójką w tym samym kolorze. Pozostałe króle są zwykłymi kartami.",
+        ],
+        [
+          "4",
+          "Przebij inną czwórką albo tracisz tyle tur, ile zagrano czwórek. W czasie pauzy ataki Cię omijają.",
+        ],
+        [
+          "Walet",
+          "Wybierz wartość od 5 do 10. W następnej turze każdy, także Ty, musi zagrać żądaną wartość lub dobrać kartę, jeśli jej nie ma. Dopóki na wierzchu jest walet, inny walet zmienia żądanie.",
+        ],
+        ["As", "Wybierz kolor. Pasują karty w tym kolorze oraz kolejny as."],
+        [
+          "Dama",
+          "Dama na wszystko, wszystko na damę. Wyjątkiem jest trwający efekt karty funkcyjnej.",
+        ],
+      ],
+      [
+        [
+          "Zostanie Ci jedna karta?",
+          "Przed zatwierdzeniem ruchu wybierz Makao! Jeśli zapomnisz, kolejna osoba może przy swoim zagraniu zgłosić Stop Makao! i dobierzesz pięć kart.",
+        ],
+        [
+          "Nie masz już kart?",
+          "Wygrywasz rundę. Jeśli kończysz trzema lub czterema kartami, stół zgłasza za Ciebie „Makao i po makale!”. Mecz wygrywa osoba z największą liczbą wygranych rund. Przy remisie można podzielić się wygraną lub zagrać jeszcze jedną rundę w pełnym składzie.",
+        ],
+        [
+          "Opcjonalne jokery",
+          "Po trzy na talię. Wybierz dowolną wartość i kolor. Joker działa tak jak karta, którą zastępuje.",
+        ],
+        [
+          "Opcjonalna bezpieczna dama",
+          "Dama pik (Q♠) zatrzymuje cały atak dwójek, trójek, K♥ i K♠ niezależnie od koloru.",
+        ],
+      ],
+    ],
+  },
+};

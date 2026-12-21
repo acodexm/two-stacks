@@ -9,6 +9,7 @@ import {
 import { ChevronDown, Globe2 } from "lucide-react";
 import { labels, preferredLanguage, type Language } from "@/i18n/messages";
 import { getPreference, savePreference } from "./use-table";
+import { useBrowserReady } from "./use-browser-ready";
 
 const LanguageContext = createContext<{
   language: Language;
@@ -18,17 +19,18 @@ const LanguageContext = createContext<{
 export function LanguageProvider({ children }: { children: ReactNode }) {
   // Start with the same language as the server, then apply this player's
   // preference. Neither a room URL nor another player's settings override it.
-  const [language, setLanguage] = useState<Language>("en");
-  useEffect(() => {
-    setLanguage(
-      preferredLanguage(
-        getPreference("language"),
-        navigator.languages?.length
-          ? navigator.languages
-          : [navigator.language],
-      ),
-    );
-  }, []);
+  const ready = useBrowserReady();
+  const [chosen, setLanguage] = useState<Language>(() =>
+    typeof window === "undefined"
+      ? "en"
+      : preferredLanguage(
+          getPreference("language"),
+          navigator.languages?.length
+            ? navigator.languages
+            : [navigator.language],
+        ),
+  );
+  const language = ready ? chosen : "en";
   useEffect(() => {
     document.documentElement.lang = language;
     const description = document.querySelector<HTMLMetaElement>(

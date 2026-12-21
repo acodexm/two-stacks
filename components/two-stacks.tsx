@@ -1,9 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   BookOpen,
   History,
+  Layers2,
   LogOut,
+  Spade,
   Trophy,
   UserRound,
   UsersRound,
@@ -13,44 +15,38 @@ import { Brand } from "./brand";
 import { LanguageSelect, useLanguage } from "./language";
 import { setMuted, sound, unlockSound } from "./audio";
 import { Board } from "./board";
+import { gameName } from "@/game/protocol";
 import { GameLog } from "./results";
 import { roundLabel, Scoreboard, ScoreSheet } from "./scoreboard";
 import { RulesGuide } from "./rules-guide";
 import { Lobby, Setup } from "./setup";
 import { Controls, IconButton, Message, Sheet } from "./ui";
-import { getPreference, savePreference, useTable } from "./use-table";
+import {
+  getPreference,
+  savePreference,
+  useTable,
+  type TableClient,
+} from "./use-table";
+
+function motionPreference() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)");
+}
+function watchMotion(change: () => void) {
+  const media = motionPreference();
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+}
 
 export function TwoStacks() {
-  const { t } = useLanguage();
   const client = useTable();
-  const { table, error, invite } = client;
-  const [dialog, setDialog] = useState<
-    "solo" | "friends" | "guide" | "leave" | "log" | "scores" | null
-  >(null);
-  const [muted, changeMute] = useState(false);
-  const [reduced, setReduced] = useState(false);
-  const [ready, setReady] = useState(false);
+  const { table, kind } = client;
   useEffect(() => {
-    setDialog(null);
-  }, [table?.code, table?.match, table?.round]);
-
+    document.title = gameName(kind);
+  }, [kind]);
+  const [muted, changeMute] = useState(() => getPreference("muted") === "yes");
   useEffect(() => {
-    setReady(true);
-    const off = getPreference("muted") === "yes";
-    setMuted(off);
-    changeMute(off);
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    function read() {
-      setReduced(media.matches);
-    }
-    read();
-    media.addEventListener("change", read);
-    return () => media.removeEventListener("change", read);
-  }, []);
-  const close = () => {
-    setDialog(null);
-    client.clearError();
-  };
+    setMuted(muted);
+  }, [muted]);
   function toggleSound() {
     setMuted(!muted);
     changeMute(!muted);
@@ -60,6 +56,41 @@ export function TwoStacks() {
       sound("turn");
     }
   }
+  // New rounds and room changes close sheets and clear private card drafts.
+  const scene = [table?.code, table?.match, table?.round].join("-");
+  return (
+    <Screen
+      key={scene}
+      client={client}
+      muted={muted}
+      toggleSound={toggleSound}
+    />
+  );
+}
+
+function Screen({
+  client,
+  muted,
+  toggleSound,
+}: {
+  client: TableClient;
+  muted: boolean;
+  toggleSound: () => void;
+}) {
+  const { t } = useLanguage();
+  const { ready, table, error, invite, kind } = client;
+  const [dialog, setDialog] = useState<
+    "solo" | "friends" | "guide" | "leave" | "log" | "scores" | null
+  >(null);
+  const reduced = useSyncExternalStore(
+    watchMotion,
+    () => motionPreference().matches,
+    () => false,
+  );
+  const close = () => {
+    setDialog(null);
+    client.clearError();
+  };
   function show(next: typeof dialog) {
     client.clearError();
     setDialog(next);
@@ -69,7 +100,7 @@ export function TwoStacks() {
   const leaving = () => show("leave");
   const controls = (
     <Controls
-      muted={muted}
+      muted={ready && muted}
       toggleSound={toggleSound}
       rules={table ? () => show("guide") : undefined}
     >
@@ -94,6 +125,7 @@ export function TwoStacks() {
   return (
     <main
       inert={!ready}
+      data-game={kind}
       aria-busy={!ready}
       className={
         "game-screen " + (game ? "at-table" : table ? "in-lobby" : "home")
@@ -115,13 +147,16 @@ export function TwoStacks() {
                     ? t.round(table.round) + "/" + table.roundLimit
                     : t.shortExtra(table.round - table.roundLimit)}
                 </span>
-                {game.tiebreak > 0 && <small>{t.tie(game.tiebreak)}</small>}
+                {game.kind === "makao" ? (
+                  <small>Makao</small>
+                ) : (
+                  game.tiebreak > 0 && <small>{t.tie(game.tiebreak)}</small>
+                )}
               </div>
             </div>
             {controls}
           </header>
           <Board
-            key={[table.code, table.match, table.round].join("-")}
             client={client}
             table={table}
             game={game}
@@ -130,7 +165,7 @@ export function TwoStacks() {
             log={() => show("log")}
             overlay={dialog !== null}
           />
-          <Scoreboard key={table.match + "-" + table.round} table={table} />
+          <Scoreboard table={table} />
           {dialog === "scores" && <ScoreSheet table={table} close={close} />}
           {dialog === "log" && (
             <GameLog table={table} game={game} close={close} />
@@ -151,8 +186,38 @@ export function TwoStacks() {
           ) : (
             <>
               <div className="main-menu">
-                <Brand reduced={reduced} onShuffle={() => sound("shuffle")} />
+                <Brand
+                  kind={kind}
+                  reduced={reduced}
+                  onShuffle={() => sound("shuffle")}
+                />
                 <nav className="menu-buttons" aria-label={t.modes}>
+                  <div
+                    className="game-selector"
+                    role="group"
+                    aria-label={t.chooseGame}
+                  >
+                    {(["stacks", "makao"] as const).map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={kind === id}
+                        onClick={() => {
+                          if (id !== kind) {
+                            client.selectGame(id);
+                            sound("shuffle");
+                          }
+                        }}
+                      >
+                        {id === "stacks" ? (
+                          <Layers2 />
+                        ) : (
+                          <Spade fill="currentColor" />
+                        )}
+                        {gameName(id)}
+                      </button>
+                    ))}
+                  </div>
                   <button
                     type="button"
                     className="primary menu-choice"
@@ -203,7 +268,9 @@ export function TwoStacks() {
           )}
         </>
       )}
-      {dialog === "guide" && <RulesGuide close={close} />}
+      {dialog === "guide" && (
+        <RulesGuide kind={kind} table={table} close={close} />
+      )}
       {dialog === "leave" && table && (
         <Sheet
           title={game ? t.leaveGameQuestion : t.leaveRoomQuestion}

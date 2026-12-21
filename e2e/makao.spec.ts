@@ -1,0 +1,460 @@
+import { expect, test, type Page } from "@playwright/test";
+import { DEFAULT_MAKAO, FACES } from "../game/makao";
+import type { Command } from "../game/protocol";
+import { createRoom, tableView, updateRoom, type Room } from "../server/room";
+import { commandSchema } from "../server/validation";
+import {
+  button,
+  byCard,
+  commit,
+  hand,
+  quit,
+  waitToPlay,
+  watch,
+} from "./helpers";
+
+test("the game selector, round input and per-deck options work at both limits", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/");
+  await button(page, "Play solo").click();
+  const field = page.getByRole("spinbutton", { name: "Rounds per match" });
+  await expect(field).toHaveValue("4");
+  await expect(page.getByRole("switch")).toHaveCount(0);
+  await button(page, "Fewer rounds").click();
+  await expect(field).toHaveValue("3");
+  await field.fill("0");
+  await field.press("Enter");
+  await expect(field).toHaveValue("1");
+  await expect(button(page, "Fewer rounds")).toBeDisabled();
+  await field.fill("24");
+  await field.blur();
+  await expect(field).toHaveValue("20");
+  await expect(button(page, "More rounds")).toBeDisabled();
+  await button(page, "Close").click();
+  await button(page, "Makao").click();
+  await expect(page.getByRole("heading", { name: "Makao" })).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveTitle("Makao");
+  await expect(button(page, "Makao")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "How to play").click();
+  await button(page, "Action cards").click();
+  await expect(page.locator(".lesson")).toContainText("K♠");
+  await page.getByRole("dialog").getByLabel("Language").selectOption("pl");
+  await expect(page.locator(".lesson")).toContainText("Walet");
+  await page.getByRole("dialog").getByLabel("Język").selectOption("en");
+  await button(page, "Close").click();
+  await button(page, "Play solo").click();
+  const wild = page.getByRole("switch", { name: /jokers/ });
+  const safe = page.getByRole("switch", { name: /Safe queen/ });
+  await expect(wild).not.toBeChecked();
+  await expect(safe).not.toBeChecked();
+  await wild.check();
+  await safe.check();
+  for (let i = 0; i < 2; i++) await button(page, "More opponents").click();
+  await expect(wild).toHaveAccessibleName("3 jokers");
+  await button(page, "More opponents").click();
+  await expect(wild).toHaveAccessibleName("6 jokers");
+  await button(page, "More opponents").click();
+  await expect(button(page, "More opponents")).toBeDisabled();
+  await field.fill("12");
+  await button(page, "Deal cards").click();
+  await expect(hand(page)).toHaveCount(5);
+  await expect(page.locator(".round-short")).toHaveText("Round 1/12");
+  await expect(page.locator(".makao-pile")).toHaveCount(1);
+  await expect(page.locator(".opponent")).toHaveCount(5);
+  await expect(page.locator(".self")).not.toContainText("pts");
+  const t = watched.view();
+  expect(t.rules).toEqual({ kind: "makao", jokers: true, queenBlocks: true });
+  const game = t.game!;
+  if (game.kind !== "makao") throw new Error("Missing Makao view");
+  expect(game.deckCount + game.depth + 30).toBe(110);
+  await quit(page);
+  await button(page, "Play solo").click();
+  await expect(wild).not.toBeChecked();
+  await expect(safe).not.toBeChecked();
+  await button(page, "Close").click();
+  await button(page, "Two Stacks").click();
+  await button(page, "Play with friends").click();
+  await expect(wild).toHaveCount(0);
+  expect(watched.errors).toEqual([]);
+});
+
+test("the click that leaves the rounds field survives a slow lobby save", async ({
+  page,
+}) => {
+  const host = watch(page);
+  await page.goto("/?game=makao");
+  await button(page, "Play with friends").click();
+  await button(page, "Create room").click();
+  await expect(page.getByTestId("room-code")).toBeVisible();
+  const commands: string[] = [];
+  await page.route("**/api/table", async (route) => {
+    const cmd = route.request().postDataJSON();
+    if (cmd.type === "act") {
+      commands.push(cmd.action.type);
+      if (cmd.action.type === "setRounds")
+        await new Promise((done) => setTimeout(done, 180));
+    }
+    await route.continue();
+  });
+  const rounds = page.getByRole("spinbutton");
+  const safe = page.getByRole("switch", { name: /Safe queen/ });
+  await rounds.fill("16");
+  await safe.click();
+  await expect(rounds).toBeEnabled();
+  await expect(safe).toBeChecked();
+  expect(host.view().roundLimit).toBe(16);
+  expect(host.view().rules).toEqual({ ...DEFAULT_MAKAO, queenBlocks: true });
+
+  await rounds.fill("8");
+  await button(page, "Add computer player").click();
+  await expect(page.locator(".lobby-players li")).toHaveCount(2);
+  expect(host.view().roundLimit).toBe(8);
+  expect(commands).toEqual(["setRounds", "setMakao", "setRounds", "addBot"]);
+  await page.reload();
+  await expect(rounds).toHaveValue("8");
+  await expect(safe).toBeChecked();
+  await expect(page.locator(".lobby-players li")).toHaveCount(2);
+  expect(host.errors).toEqual([]);
+});
+
+test("a Makao invite syncs changes, hands and host-only options across languages", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const host = watch(page);
+  const mobile = await browser.newContext({
+    baseURL,
+    locale: "pl-PL",
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  const guest = watch(await mobile.newPage());
+  try {
+    await page.goto("/");
+    await button(page, "Makao").click();
+    await button(page, "Play with friends").click();
+    await page.getByLabel("Your name").fill("Remi");
+    await button(page, "Create room").click();
+    await expect(page.getByTestId("room-code")).toBeVisible();
+    expect(host.view().rules).toEqual(DEFAULT_MAKAO);
+    const link = page.url();
+    expect(link).toMatch(/\?room=.{6}&game=makao$/);
+    await guest.page.goto(link);
+    await guest.page.getByLabel("Twój nick").fill("Miś");
+    await button(guest.page, "Dołącz do pokoju").click();
+    await expect(page.locator(".lobby-players li")).toHaveCount(2);
+    await expect(guest.page.getByRole("switch")).toHaveCount(0);
+    await expect(guest.page.locator(".guest-settings")).toContainText(
+      "Zasady podstawowe",
+    );
+    await page.getByRole("switch", { name: "3 jokers" }).check();
+    await page.getByRole("switch", { name: /Safe queen/ }).check();
+    await button(page, "More rounds").click();
+    await expect(guest.page.locator(".guest-settings")).toContainText("5 rund");
+    await expect(guest.page.locator(".guest-settings")).toContainText(
+      "3 jokery",
+    );
+    await page.getByRole("switch", { name: /Fill empty seats/ }).check();
+    await expect(guest.page.locator(".guest-settings")).toContainText(
+      "6 jokerów",
+    );
+    await expect(guest.page.locator(".guest-settings")).toContainText(
+      "Bezpieczna dama",
+    );
+    await page.getByRole("switch", { name: /Fill empty seats/ }).uncheck();
+    await page.getByRole("spinbutton").fill("13");
+    await button(page, "Start game").click();
+    await expect(hand(page)).toHaveCount(5);
+    await expect(hand(guest.page)).toHaveCount(5);
+    expect(guest.view().roundLimit).toBe(13);
+    const initial = guest.view().game!;
+    expect(new Set([...host.view().game!.hand, ...initial.hand]).size).toBe(10);
+    await guest.page.reload();
+    await expect(hand(guest.page)).toHaveCount(5);
+    expect(guest.view().game?.hand).toEqual(initial.hand);
+    expect(guest.view().rules).toEqual(host.view().rules);
+    const actor = initial.turn === 0 ? host : guest;
+    const other = initial.turn === 0 ? guest : host;
+    await actor.page.locator(".stock").click();
+    await expect
+      .poll(() => other.view().game?.players[initial.turn].count)
+      .toBe(6);
+    await expect(hand(other.page)).toHaveCount(5);
+    await guest.page.getByRole("button", { name: "Jak grać" }).click();
+    await guest.page.locator(".guide").getByLabel("Język").selectOption("en");
+    await button(guest.page, "Close").click();
+    await quit(guest.page);
+    await quit(page);
+    expect([...host.errors, ...guest.errors]).toEqual([]);
+  } finally {
+    await mobile.close();
+  }
+});
+
+// A fixed deal and a scripted second seat exercise the real validators and
+// engine. Browser tests never rely on the luck of a shuffle for rare actions.
+async function fixture(
+  page: Page,
+  hands: number[][],
+  top: number,
+  reply: number[],
+) {
+  let room: Room;
+  const key = "a".repeat(32);
+  await page.route("**/api/table", async (route) => {
+    const req = commandSchema.parse(route.request().postDataJSON());
+    if (req.type === "create") {
+      room = createRoom(req, "TEST22", 0);
+      const game = room.game!;
+      if (game.kind !== "makao") throw new Error("Wrong game selected");
+      game.turn = 0;
+      game.players.forEach((p, i) => {
+        p.hand = hands[i];
+      });
+      game.top = top;
+      game.pile = [top];
+      game.deck = [...FACES, 104, 105, 106].filter(
+        (c) => c !== top && !hands.flat().includes(c),
+      );
+      room.seats[1].key = key;
+    } else {
+      updateRoom(room, req, 0);
+      if (
+        room.game!.phase === "play" &&
+        room.game!.turn === 1 &&
+        reply.length
+      ) {
+        const card = reply.shift()!;
+        const command: Command = {
+          type: "act",
+          code: room.code,
+          key,
+          revision: room.revision,
+          action: { type: "makaoPlay", cards: [{ card }] },
+        };
+        updateRoom(room, command, 0);
+      }
+    }
+    await route.fulfill({ json: tableView(room, 0, 0) });
+  });
+  await page.goto("/");
+  await button(page, "Makao").click();
+  await button(page, "Play solo").click();
+  await page.getByRole("switch", { name: /jokers/ }).check();
+  await page.getByRole("switch", { name: /Safe queen/ }).check();
+  await page.getByLabel("Rounds per match").fill("1");
+  await button(page, "Deal cards").click();
+  await waitToPlay(page);
+  await expect(page.locator(".travelling")).toHaveCount(0);
+}
+
+test("a joker, an attack, safe queen, requests, calls and a win in one hand", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(
+    page,
+    [
+      [104, 11, 23, 7, 0],
+      [15, 17, 20, 8, 42],
+    ],
+    19,
+    [15, 17, 20, 8],
+  );
+  await byCard(page, 104).click();
+  await button(page, "Rank 2").click();
+  await expect(button(page, "Clubs")).toBeDisabled();
+  await button(page, "Hearts").click();
+  await expect(commit(page)).toContainText("+2");
+  await commit(page).click();
+  await expect(page.locator(".stock")).toContainText("Draw 5");
+  await byCard(page, 11).click();
+  await expect(page.locator(".turn-info")).toContainText("Attack blocked");
+  await commit(page).click();
+  await expect(page.locator(".stock")).toContainText("Draw 1");
+  await byCard(page, 23).click();
+  await button(page, "8").click();
+  await expect(commit(page)).toContainText("Rank 8");
+  await commit(page).click();
+  await expect(byCard(page, 0)).toBeDisabled();
+  await byCard(page, 7).click();
+  await button(page, "Makao!").click();
+  await commit(page).click();
+  await expect(button(page, "Stop Makao!")).toBeVisible();
+  await byCard(page, 0).click();
+  await button(page, "Diamonds").click();
+  await button(page, "Stop Makao!").click();
+  await commit(page).click();
+  await expect(page.locator(".match-result h2")).toHaveText(
+    "You won the match!",
+  );
+  await page.locator(".result-links").getByText("Turn history").click();
+  const history = page.locator(".game-log");
+  await expect(history).toContainText("Attack blocked!");
+  await expect(history).toContainText("Stop Makao!");
+  await expect(history).toContainText("drew 5 cards.");
+  await expect(history).not.toContainText("closest to zero");
+  expect(watched.view().game?.players[1].count).toBe(6);
+  expect(watched.errors).toEqual([]);
+});
+
+test("drag a four, undo and accept two stacked skips", async ({ page }) => {
+  const watched = watch(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [4, 17, 30, 3, 7],
+      [16, 9, 10, 12, 8],
+    ],
+    6,
+    [16],
+  );
+  await byCard(page, 3).dragTo(page.locator(".makao-pile"));
+  await expect(commit(page)).toBeEnabled();
+  await button(page, "Undo selection").click();
+  await byCard(page, 3).click();
+  await commit(page).click();
+  await expect(commit(page)).toHaveText("Skip 2 turns");
+  await expect(page.locator(".stock")).toBeDisabled();
+  await commit(page).click();
+  await expect(page.locator(".board.my-turn")).toHaveCount(0);
+  expect(watched.view().game?.players[0]).toEqual({ count: 4, skip: 1 });
+  expect(watched.errors).toEqual([]);
+});
+
+test("a set of three requires a legal lead and a pair cannot be committed", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [4, 17, 30],
+      [16, 9, 10, 12, 8],
+    ],
+    6,
+    [],
+  );
+  await expect(byCard(page, 17)).toBeDisabled();
+  await byCard(page, 4).click();
+  await byCard(page, 17).click();
+  await expect(commit(page)).toBeDisabled();
+  await byCard(page, 30).click();
+  await expect(commit(page)).toBeEnabled();
+  await expect(page.locator(".turn-info")).toContainText("Makao and out!");
+  await commit(page).click();
+  await expect(page.locator(".match-result")).toBeVisible();
+  expect(watched.errors).toEqual([]);
+});
+
+test("a long mobile hand reveals the drawn joker and allows dragging out of the strip", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [4, 17, 30, 2, 1, 21, 22, 23, 24, 25, 16, 15, 5, 39],
+      [7, 9, 10, 12, 8],
+    ],
+    6,
+    [],
+  );
+  const strip = page.locator(".long-hand");
+  expect(await strip.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(
+    true,
+  );
+  await page.locator(".stock").click();
+  const drawn = byCard(page, 106);
+  await expect(drawn).toBeInViewport({ ratio: 0.9 });
+  await expect(page.locator(".hand-card:enabled")).toHaveCount(1);
+  await expect(commit(page)).toHaveText("Pass");
+  await drawn.dragTo(page.locator(".makao-pile"));
+  await button(page, "Rank Q").click();
+  await button(page, "Clubs").click();
+  await commit(page).click();
+  await expect(page.locator(".makao-pile")).toHaveAccessibleName(
+    /Joker as Queen of clubs/,
+  );
+  await expect(page.locator(".travelling")).toHaveCount(0);
+  expect(watched.errors).toEqual([]);
+});
+
+test("a declared joker flips into its chosen face and Makao is announced", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await fixture(
+    page,
+    [
+      [104, 7],
+      [15, 17, 20, 8, 42],
+    ],
+    19,
+    [],
+  );
+  await byCard(page, 104).click();
+  await button(page, "Rank 2").click();
+  await button(page, "Hearts").click();
+  await button(page, "Makao!").click();
+  await page.evaluate(() => {
+    const observer = new MutationObserver(() => {
+      if (document.querySelector(".travelling .card-face:nth-child(2)")) {
+        document.documentElement.dataset.jokerFlip = "yes";
+        observer.disconnect();
+      }
+    });
+    observer.observe(document.body, { subtree: true, childList: true });
+  });
+  await commit(page).click();
+  await expect(page.locator(".my-row .callout")).toHaveText("Makao!");
+  await expect(page.locator("html")).toHaveAttribute("data-joker-flip", "yes");
+  await expect(page.locator(".travelling")).toHaveCount(0);
+  await expect(page.locator(".makao-pile")).toHaveAccessibleName(
+    /Joker as 2 of hearts/,
+  );
+  expect(watched.errors).toEqual([]);
+});
+
+test("the effect preview stays visible alongside both Makao calls on a narrow phone", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [6, 14, 8],
+      [19, 4],
+    ],
+    32,
+    [19],
+  );
+  await byCard(page, 6).click();
+  await commit(page).click();
+  await button(page, "Stop Makao!").waitFor();
+  await byCard(page, 14).click();
+  await expect(
+    page.locator(".turn-info").getByText("+2", { exact: true }),
+  ).toBeInViewport();
+  for (const label of ["Makao!", "Stop Makao!"]) {
+    await expect(button(page, label)).toBeInViewport({ ratio: 1 });
+    await button(page, label).click();
+  }
+  await expect(commit(page)).toBeInViewport({ ratio: 1 });
+  await expect(commit(page)).toBeEnabled();
+  await expect(page.locator(".turn-info")).toContainText("+2");
+  await commit(page).click();
+  await expect(page.locator(".stock")).toContainText("Draw 2");
+});

@@ -1,4 +1,11 @@
 import { chooseMove, type Difficulty } from "../game/bot";
+import {
+  moveMakao,
+  startMakao,
+  viewMakao,
+  type MakaoGame,
+} from "../game/makao";
+import { chooseMakaoMove } from "../game/makao-bot";
 import type { ErrorMessage } from "../i18n/errors";
 import { MAX_PLAYERS } from "../game/cards";
 import {
@@ -7,6 +14,7 @@ import {
   type Action,
   type Command,
   type ErrorKind,
+  type GameRules,
   type MatchResult,
   type Profile,
   type RoundWin,
@@ -56,6 +64,7 @@ interface Seat extends Profile {
 
 export interface Room {
   code: string;
+  rules: GameRules;
   mode: "solo" | "friends";
   revision: number;
   match: number;
@@ -66,7 +75,7 @@ export interface Room {
   drawAccepted: boolean;
   host: number;
   seats: Seat[];
-  game: Game | null;
+  game: Game | MakaoGame | null;
   difficulty: Difficulty;
   nextActionAt: number;
 }
@@ -136,10 +145,13 @@ function deal(room: Room, now: number, random: Random) {
   // Friends can join every open seat until the host actually starts.
   if (!room.game && room.fillBots)
     while (room.seats.length < MAX_PLAYERS) addComputer(room, random, true);
-  room.game = startGame(
-    room.seats.map((s) => s.previous),
-    random,
-  );
+  room.game =
+    room.rules.kind === "makao"
+      ? startMakao(room.seats.length, room.rules, random)
+      : startGame(
+          room.seats.map((s) => s.previous),
+          random,
+        );
   room.round++;
   room.nextActionAt = now + 1900;
 }
@@ -152,6 +164,7 @@ export function createRoom(
 ): Room {
   const room: Room = {
     code,
+    rules: command.rules ?? { kind: "stacks" },
     mode: command.mode,
     seats: [human(command, now)],
     host: 0,
@@ -176,21 +189,38 @@ export function createRoom(
 function move(
   room: Room,
   seat: number,
-  action: Extract<Action, { type: "draw" | "play" }>,
+  action: Extract<Action, { type: "draw" | "play" | "makaoPlay" | "pass" }>,
   now: number,
   random: Random,
 ) {
   const game = room.game;
   if (!game) throw new TableError("conflict", "Wait for the host to deal.");
-  const stage = game.tiebreak;
-  if (action.type === "draw") draw(game, seat, random);
-  else play(game, seat, action.plays, random);
-  room.nextActionAt =
-    now + (game.tiebreak > stage ? 2600 : action.type === "draw" ? 1050 : 1550);
+  if (game.kind === "makao") {
+    if (action.type === "play")
+      throw new TableError(
+        "conflict",
+        "That action belongs to a different game.",
+      );
+    moveMakao(game, seat, action, random);
+    room.nextActionAt = now + (action.type === "makaoPlay" ? 1400 : 900);
+  } else {
+    const stage = game.tiebreak;
+    if (action.type === "draw") draw(game, seat, random);
+    else if (action.type === "play") play(game, seat, action.plays, random);
+    else
+      throw new TableError(
+        "conflict",
+        "That action belongs to a different game.",
+      );
+    room.nextActionAt =
+      now +
+      (game.tiebreak > stage ? 2600 : action.type === "draw" ? 1050 : 1550);
+    if (game.winner !== null)
+      room.seats.forEach((s, i) => (s.previous = game.players[i].score));
+  }
   if (game.winner !== null) {
     room.seats[game.winner].wins++;
     room.results.push({ round: room.round, winner: game.winner });
-    room.seats.forEach((s, i) => (s.previous = game.players[i].score));
   }
 }
 
@@ -208,7 +238,12 @@ function act(
   now: number,
   random: Random,
 ) {
-  if (action.type === "draw" || action.type === "play")
+  if (
+    action.type === "draw" ||
+    action.type === "play" ||
+    action.type === "makaoPlay" ||
+    action.type === "pass"
+  )
     return move(room, seat, action, now, random);
   if (seat !== room.host)
     throw new TableError("conflict", "Only the host can do that.");
@@ -216,6 +251,11 @@ function act(
   if (action.type === "deal") {
     if (result)
       throw new TableError("conflict", "All scheduled rounds are complete.");
+    if (action.roundLimit !== undefined) {
+      if (room.game)
+        throw new TableError("conflict", "The round is already underway.");
+      room.roundLimit = action.roundLimit;
+    }
     return deal(room, now, random);
   }
   if (action.type === "extraRound" || action.type === "finishDraw") {
@@ -243,7 +283,14 @@ function act(
   if (room.game)
     throw new TableError("conflict", "The round is already underway.");
   if (action.type === "setRounds") room.roundLimit = action.roundLimit;
-  else if (action.type === "setFillBots") room.fillBots = action.enabled;
+  else if (action.type === "setMakao") {
+    if (room.rules.kind !== "makao")
+      throw new TableError(
+        "conflict",
+        "That action belongs to a different game.",
+      );
+    room.rules = action.rules;
+  } else if (action.type === "setFillBots") room.fillBots = action.enabled;
   else if (action.type === "addBot") addComputer(room, random);
   else if (action.type === "remove") {
     if (!room.seats[action.seat] || action.seat === seat)
@@ -262,6 +309,7 @@ export function tableView(room: Room, me: number, now: number): TableView {
   return {
     code: room.code,
     mode: room.mode,
+    rules: room.rules,
     revision: room.revision,
     host: room.host,
     me,
@@ -279,7 +327,11 @@ export function tableView(room: Room, me: number, now: number): TableView {
       bot: key === null,
       away: key !== null && now - lastSeen >= AWAY_MS,
     })),
-    game: room.game ? viewGame(room.game, me) : null,
+    game: !room.game
+      ? null
+      : room.game.kind === "makao"
+        ? viewMakao(room.game, me)
+        : viewGame(room.game, me),
     botWait: computerTurn(room, now)
       ? Math.max(0, room.nextActionAt - now)
       : null,
@@ -299,6 +351,7 @@ export function updateRoom(
   // Preserve seats and wins in local tables created by the original build.
   // Only rounds played since the update have a known order.
   room.match ??= 1;
+  room.rules ??= { kind: "stacks" };
   room.roundLimit ??= Math.max(DEFAULT_ROUNDS, room.round);
   room.fillBots ??= false;
   room.results ??= [];
@@ -356,11 +409,10 @@ export function updateRoom(
     computerTurn(room, now)
   ) {
     const { turn } = room.game;
-    const action = chooseMove(
-      viewGame(room.game, turn),
-      room.difficulty,
-      random,
-    );
+    const action =
+      room.game.kind === "makao"
+        ? chooseMakaoMove(viewMakao(room.game, turn), room.difficulty, random)
+        : chooseMove(viewGame(room.game, turn), room.difficulty, random);
     move(room, turn, action, now, random);
     changed = true;
   }

@@ -1,21 +1,22 @@
 import {
-  MAX_PLAYERS,
-  MIN_PLAYERS,
+  PACK_SIZE,
   score,
   type Card,
   type Pair,
   type Placement,
 } from "./cards";
 
-import type { ErrorMessage } from "../i18n/errors";
-export class RuleError extends Error {
-  constructor(public readonly message: ErrorMessage) {
-    super(message);
-  }
-}
-export type Random = () => number;
-export const gameRandom: Random = () =>
-  crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+import {
+  appendEvent,
+  gameRandom,
+  requireSeats,
+  requireTurn,
+  RuleError,
+  shuffle,
+  type Random,
+  type RoundEvent,
+} from "./round";
+export { gameRandom, RuleError, type Random } from "./round";
 
 export type Event =
   | { kind: "draw"; actor: number }
@@ -26,9 +27,8 @@ export type Event =
       points: number;
     }
   | { kind: "lock"; actor: number }
-  | { kind: "recycle" }
-  | { kind: "tie"; actor: number; level: number; players: number[] }
-  | { kind: "win"; actor: number };
+  | RoundEvent
+  | { kind: "tie"; actor: number; level: number; players: number[] };
 
 export interface Player {
   hand: Card[];
@@ -38,7 +38,10 @@ export interface Player {
   stage: number;
 }
 
+const record = appendEvent<Event>;
+
 export interface Game {
+  kind: "stacks";
   players: Player[];
   deck: Card[];
   piles: Pair<Card[]>;
@@ -54,28 +57,11 @@ export interface Game {
   sequence: number;
 }
 
-function record(g: Game, event: Event) {
-  g.events.push({ ...event, id: ++g.sequence });
-  if (g.events.length > 50) g.events.shift();
-}
-
-function shuffle(cards: Card[], random: Random) {
-  for (let i = cards.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [cards[i], cards[j]] = [cards[j], cards[i]];
-  }
-  return cards;
-}
-
 export function startGame(
   previousScores: number[],
   random: Random = gameRandom,
 ): Game {
-  if (
-    previousScores.length < MIN_PLAYERS ||
-    previousScores.length > MAX_PLAYERS
-  )
-    throw new RuleError("A table needs 2 to 6 players.");
+  requireSeats(previousScores.length);
   const players = previousScores.map<Player>(() => ({
     hand: [],
     score: 0,
@@ -86,12 +72,13 @@ export function startGame(
   const starters = seats.filter((i) => previousScores[i] === lowest);
   const turn = starters[Math.floor(random() * starters.length)];
   const deck = shuffle(
-    Array.from({ length: 52 }, (_, i) => i),
+    Array.from({ length: PACK_SIZE }, (_, i) => i),
     random,
   );
   for (let deal = 0; deal < 6; deal++)
     for (const player of players) player.hand.push(deck.pop()!);
   return {
+    kind: "stacks",
     players,
     deck,
     piles: [[deck.pop()!], [deck.pop()!]],
@@ -129,11 +116,6 @@ function take(g: Game, seat: number, random: Random) {
   if (card === undefined) throw new Error("No card available to draw.");
   g.players[seat].hand.push(card);
   refill(g, random);
-}
-
-function requireTurn(g: Game, seat: number) {
-  if (g.phase === "finished") throw new RuleError("This round is over.");
-  if (g.turn !== seat) throw new RuleError("Wait for your turn.");
 }
 
 export function draw(g: Game, seat: number, random: Random = gameRandom) {
@@ -235,6 +217,7 @@ export function viewGame(g: Game, seat: number) {
   // Explicit allow-list. Keep even the order of the stock and buried cards
   // out of the response, including in the round summary and every event.
   return {
+    kind: "stacks" as const,
     hand: g.players[seat].hand,
     tops: topCards(g),
     depth: [g.piles[0].length, g.piles[1].length] as Pair<number>,

@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import {
   Check,
   ChevronDown,
@@ -12,6 +12,8 @@ import {
   ANIMALS,
   cleanName,
   DEFAULT_ROUNDS,
+  gameName,
+  type GameRules,
   MAX_ROUNDS,
   NAME_LIMIT,
   normalizeCode,
@@ -20,6 +22,7 @@ import {
   type TableView,
 } from "@/game/protocol";
 import { MAX_PLAYERS } from "@/game/cards";
+import { DEFAULT_MAKAO, jokerCount, type MakaoRules } from "@/game/makao";
 import type { Language } from "@/i18n/messages";
 import type { Difficulty } from "@/game/bot";
 import { Avatar } from "./cards";
@@ -68,70 +71,167 @@ function initialProfile(language: Language): Profile {
   return { avatar, name: defaults[language][avatar] };
 }
 
+function roundValue(raw: string | null, fallback: number) {
+  const n = raw ? Number(raw) : fallback;
+  return Number.isFinite(n)
+    ? Math.max(1, Math.min(MAX_ROUNDS, Math.round(n)))
+    : fallback;
+}
+
+function formRounds(form: HTMLFormElement, fallback: number) {
+  const field = form.elements.namedItem("roundLimit");
+  return field instanceof HTMLInputElement
+    ? roundValue(field.value, fallback)
+    : fallback;
+}
+
+function RoundInput({
+  value,
+  change,
+  disabled,
+}: {
+  value: number;
+  change: (rounds: number) => void;
+  disabled?: boolean;
+}) {
+  const { t } = useLanguage();
+  const id = useId();
+  // Keep the text local until it is complete. A host typing 12 should
+  // publish one change to the room, never an intermediate round limit of 1.
+  const [draft, setDraft] = useState<string | null>(null);
+  const bounded = roundValue(draft, value);
+  function commit(next: number) {
+    setDraft(null);
+    if (value !== next) change(next);
+  }
+  return (
+    <div className="setting-row">
+      <label htmlFor={id}>{t.roundsPerMatch}</label>
+      <div className="stepper round-control">
+        <IconButton
+          label={t.fewerRounds}
+          disabled={disabled || bounded <= 1}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => commit(bounded - 1)}
+        >
+          <Minus />
+        </IconButton>
+        <input
+          id={id}
+          name="roundLimit"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_ROUNDS}
+          step={1}
+          value={draft ?? value}
+          disabled={disabled}
+          onFocus={(e) => e.currentTarget.select()}
+          onChange={(e) => setDraft(e.currentTarget.value)}
+          onBlur={() => commit(bounded)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.currentTarget.blur();
+            }
+          }}
+        />
+        <IconButton
+          label={t.moreRounds}
+          disabled={disabled || bounded >= MAX_ROUNDS}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => commit(bounded + 1)}
+        >
+          <Plus />
+        </IconButton>
+      </div>
+    </div>
+  );
+}
+
 function MatchSettings({
   roundLimit,
+  savingRounds,
   fillBots,
   changeRounds,
   changeFill,
   disabled,
-  openSeats,
+  seats,
+  rules,
+  changeMakao,
+  inLobby = false,
 }: {
   roundLimit: number;
+  savingRounds?: boolean;
   fillBots?: boolean;
   changeRounds?: (rounds: number) => void;
   changeFill?: (enabled: boolean) => void;
   disabled?: boolean;
-  openSeats?: number;
+  seats: number;
+  rules: GameRules;
+  changeMakao?: (rules: MakaoRules) => void;
+  inLobby?: boolean;
 }) {
   const { t } = useLanguage();
-  const fillNote =
-    openSeats === undefined
-      ? t.inviteUntilDeal
-      : openSeats === 0
-        ? t.full
-        : t.botsAtDeal(openSeats);
+  const openSeats = MAX_PLAYERS - seats;
+  const jokers = t.jokers(jokerCount(fillBots ? MAX_PLAYERS : seats));
+  const fillNote = !inLobby
+    ? t.inviteUntilDeal
+    : openSeats === 0
+      ? t.full
+      : t.botsAtDeal(openSeats);
   if (!changeRounds)
     return (
       <p className="guest-settings" role="status">
         {t.roundCount(roundLimit)}
         {fillBots && !!openSeats && " · " + fillNote}
+        {rules.kind === "makao" && (
+          <span>{t.makaoOptions(rules, fillBots ? MAX_PLAYERS : seats)}</span>
+        )}
       </p>
     );
+  function toggle(
+    label: string,
+    note: string,
+    enabled: boolean,
+    change: (enabled: boolean) => void,
+  ) {
+    return (
+      <label className="rule-toggle">
+        <span>
+          {label}
+          {note && <small>{note}</small>}
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-label={label}
+          checked={enabled}
+          disabled={disabled}
+          onChange={(e) => change(e.currentTarget.checked)}
+        />
+      </label>
+    );
+  }
   return (
     <div className="match-settings">
-      <label className="setting-row">
-        {t.roundsPerMatch}
-        <span className="round-control">
-          <select
-            value={roundLimit}
-            aria-label={t.roundsPerMatch}
-            disabled={disabled}
-            onChange={(e) => changeRounds(Number(e.currentTarget.value))}
-          >
-            {Array.from({ length: MAX_ROUNDS }, (_, i) => (
-              <option key={i} value={i + 1}>
-                {t.roundCount(i + 1)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown />
-        </span>
-      </label>
-      {changeFill && (
-        <label className="fill-seats">
-          <span>
-            {t.fillBots}
-            {fillBots && <small>{fillNote}</small>}
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            aria-label={t.fillBots}
-            checked={fillBots}
-            disabled={disabled}
-            onChange={(e) => changeFill(e.currentTarget.checked)}
-          />
-        </label>
+      <RoundInput
+        value={roundLimit}
+        change={changeRounds}
+        disabled={disabled || savingRounds}
+      />
+      {changeFill &&
+        toggle(t.fillBots, fillBots ? fillNote : "", !!fillBots, changeFill)}
+      {rules.kind === "makao" && changeMakao && (
+        <fieldset className="makao-options">
+          <legend>Makao</legend>
+          {toggle(jokers, t.jokerNote, rules.jokers, (jokers) =>
+            changeMakao({ ...rules, jokers }),
+          )}
+          {toggle(t.safeQueen, t.queenNote, rules.queenBlocks, (queenBlocks) =>
+            changeMakao({ ...rules, queenBlocks }),
+          )}
+        </fieldset>
       )}
     </div>
   );
@@ -150,6 +250,9 @@ export function Setup({
   const [mode, setMode] = useState(initial);
   const [profile, setProfile] = useState(() => initialProfile(language));
   const [bots, setBots] = useState(1);
+  const [rules, setRules] = useState<GameRules>(
+    client.kind === "makao" ? DEFAULT_MAKAO : { kind: "stacks" },
+  );
   const [roundLimit, setRounds] = useState(DEFAULT_ROUNDS);
   const [fillBots, setFillBots] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>("relaxed");
@@ -162,7 +265,7 @@ export function Setup({
   };
   const solo = mode === "solo",
     join = mode === "join";
-  function submit(e: FormEvent) {
+  function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const name = cleanName(profile.name);
     if (!name) return setLocalError("Enter a name to take a seat.");
@@ -177,7 +280,8 @@ export function Setup({
             mode,
             bots: solo ? bots : 0,
             difficulty,
-            roundLimit,
+            rules,
+            roundLimit: formRounds(e.currentTarget, roundLimit),
             fillBots,
           },
     );
@@ -186,7 +290,7 @@ export function Setup({
     <Sheet
       title={solo ? t.solo : client.invite ? t.joinTable : t.friends}
       onClose={client.busy ? undefined : close}
-      className="setup"
+      className={solo ? "setup solo-setup" : "setup"}
     >
       <form onSubmit={submit} noValidate>
         {!solo && !client.invite && (
@@ -334,6 +438,9 @@ export function Setup({
           <MatchSettings
             roundLimit={roundLimit}
             changeRounds={setRounds}
+            seats={solo ? bots + 1 : 1}
+            rules={rules}
+            changeMakao={setRules}
             fillBots={fillBots}
             changeFill={solo ? undefined : setFillBots}
             disabled={client.busy}
@@ -348,7 +455,10 @@ export function Setup({
   );
 }
 
-type SettingAction = Extract<Action, { type: "setRounds" | "setFillBots" }>;
+type LobbyAction = Extract<
+  Action,
+  { type: "setFillBots" | "setMakao" | "addBot" | "remove" | "deal" }
+>;
 
 export function Lobby({
   client,
@@ -364,17 +474,33 @@ export function Lobby({
   const [kick, setKick] = useState<{ seat: number; revision: number } | null>(
     null,
   );
-  const [saving, setSaving] = useState<SettingAction | null>(null);
-  const roundLimit =
-    saving?.type === "setRounds" ? saving.roundLimit : table.roundLimit;
+  const [roundSave, setRoundSave] = useState<{
+    value: number;
+    revision: Promise<number | null>;
+  } | null>(null);
+  const [saving, setSaving] = useState<LobbyAction | null>(null);
+  const roundLimit = roundSave?.value ?? table.roundLimit;
   const fillBots =
     saving?.type === "setFillBots" ? saving.enabled : table.fillBots;
+  const rules = saving?.type === "setMakao" ? saving.rules : table.rules;
   const canStart = table.seats.length >= 2 || fillBots;
-  const busy = client.busy || client.offline || !!saving;
-  async function updateSetting(action: SettingAction) {
+  const busy = client.offline || !!saving || (client.busy && !roundSave);
+  async function saveRounds(roundLimit: number) {
+    const revision = client.act({ type: "setRounds", roundLimit });
+    setRoundSave({ value: roundLimit, revision });
+    await revision;
+    setRoundSave(null);
+  }
+  async function submit(action: LobbyAction) {
     setSaving(action);
     try {
-      await client.act(action);
+      // Blurring a typed round count happens before the next button's click.
+      // Keep that click, but never replay it against an unrelated room change.
+      const revision = roundSave ? await roundSave.revision : table.revision;
+      if (revision === null) return;
+      if (action.type === "remove" && !table.seats[action.seat].bot)
+        setKick({ seat: action.seat, revision });
+      else await client.act(action, revision);
     } finally {
       setSaving(null);
     }
@@ -386,31 +512,46 @@ export function Lobby({
   return (
     <section className="lobby" aria-labelledby="lobby-title">
       <h1 className="small-wordmark">
-        <span className="sr-only">Two Stacks</span>
+        <span className="sr-only">{gameName(rules.kind)}</span>
       </h1>
-      <div className="paper-panel">
+      <form
+        className="paper-panel"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (hosting && canStart && !busy)
+            void submit({
+              type: "deal",
+              roundLimit: formRounds(e.currentTarget, roundLimit),
+            });
+        }}
+      >
         <div className="lobby-heading">
-          <h2 id="lobby-title">{t.gameRoom}</h2>
+          <h2 id="lobby-title">
+            {rules.kind === "makao" ? "Makao" : t.gameRoom}
+          </h2>
           <span>
             {table.seats.length} / {MAX_PLAYERS} {t.playersCount}
           </span>
         </div>
-        <Invite code={table.code} />
+        <Invite code={table.code} kind={rules.kind} />
         <MatchSettings
           roundLimit={roundLimit}
+          savingRounds={!!roundSave}
           fillBots={fillBots}
-          openSeats={MAX_PLAYERS - table.seats.length}
-          disabled={busy}
-          changeRounds={
+          inLobby
+          seats={table.seats.length}
+          rules={rules}
+          changeMakao={
             hosting
-              ? (roundLimit) =>
-                  void updateSetting({ type: "setRounds", roundLimit })
+              ? (rules) => void submit({ type: "setMakao", rules })
               : undefined
           }
+          disabled={busy}
+          changeRounds={hosting ? saveRounds : undefined}
           changeFill={
             hosting
-              ? (enabled) =>
-                  void updateSetting({ type: "setFillBots", enabled })
+              ? (enabled) => void submit({ type: "setFillBots", enabled })
               : undefined
           }
         />
@@ -433,12 +574,8 @@ export function Lobby({
                 <IconButton
                   className="remove"
                   label={t.remove(s.name)}
-                  disabled={client.busy}
-                  onClick={() =>
-                    s.bot
-                      ? void client.act({ type: "remove", seat: i })
-                      : setKick({ seat: i, revision: table.revision })
-                  }
+                  disabled={busy}
+                  onClick={() => void submit({ type: "remove", seat: i })}
                 >
                   <X />
                 </IconButton>
@@ -449,8 +586,9 @@ export function Lobby({
         {hosting && table.seats.length < MAX_PLAYERS && (
           <button
             className="add-bot"
-            disabled={client.busy}
-            onClick={() => void client.act({ type: "addBot" })}
+            type="button"
+            disabled={busy}
+            onClick={() => void submit({ type: "addBot" })}
           >
             <UserRoundPlus />
             {t.addBot}
@@ -460,8 +598,10 @@ export function Lobby({
         {hosting ? (
           <button
             className="primary"
+            type="submit"
             disabled={!canStart || busy}
-            onClick={() => void client.act({ type: "deal" })}
+            // Commit a focused number field with the deal in one revision.
+            onPointerDown={(e) => e.preventDefault()}
           >
             {!canStart ? t.waiting : t.start}
           </button>
@@ -470,7 +610,7 @@ export function Lobby({
             {t.waitStart(table.seats[table.host].name)}
           </p>
         )}
-      </div>
+      </form>
       <button className="text-button leave-lobby" onClick={leave}>
         {t.leaveRoom}
       </button>

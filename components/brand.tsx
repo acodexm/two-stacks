@@ -3,11 +3,19 @@ import { useEffect, useRef, useState } from "react";
 import { readyArt } from "./card-art";
 import { CardFace } from "./cards";
 import type { FanScene } from "./fan-scene";
+import { gameName, type GameRules } from "@/game/protocol";
+
+const fans = {
+  stacks: [25, 0, 50], // K♥ A♠ Q♦
+  makao: [23, 12, 24], // J♥ K♠ Q♥
+};
 
 export function Brand({
+  kind,
   reduced,
   onShuffle,
 }: {
+  kind: GameRules["kind"];
   reduced: boolean;
   onShuffle: () => void;
 }) {
@@ -32,7 +40,7 @@ export function Brand({
           return;
         const [three] = await Promise.all([import("./fan-scene"), readyArt()]);
         if (!mounted) return;
-        scene.current = three.mountFan(element, reduced);
+        scene.current = three.mountFan(element, reduced, fans[kind]);
         setRendered(true);
       } catch {
         if (mounted) fallback();
@@ -46,7 +54,7 @@ export function Brand({
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [reduced]);
+  }, [reduced, kind]);
   return (
     <div className="brand">
       <div
@@ -61,7 +69,7 @@ export function Brand({
       >
         {!rendered && (
           <div className="fan-fallback">
-            {[25, 0, 50].map((card) => (
+            {fans[kind].map((card) => (
               <CardFace key={card} large card={card} />
             ))}
           </div>
@@ -71,8 +79,8 @@ export function Brand({
           <i key={i} className={"glint glint-" + i} />
         ))}
       </div>
-      <h1 className="wordmark">
-        <span className="sr-only">Two Stacks</span>
+      <h1 className="wordmark" key={kind}>
+        <span className="sr-only">{gameName(kind)}</span>
       </h1>
     </div>
   );

@@ -60,6 +60,7 @@ function cardModel(card: number) {
 export function mountFan(
   canvas: HTMLCanvasElement,
   reduced: boolean,
+  cards: number[],
 ): FanScene {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -75,7 +76,7 @@ export function mountFan(
   const camera = new THREE.PerspectiveCamera(17.3, 16 / 9, 0.1, 30);
   camera.position.z = 9;
   const group = new THREE.Group();
-  const models = [cardModel(25), cardModel(0), cardModel(50)]; // K hearts, A spades, Q diamonds
+  const models = cards.map(cardModel);
   group.add(...models);
   scene.add(group);
   scene.add(new THREE.HemisphereLight(0xfffcf6, 0xc3e6dc, 2.05));

@@ -4,10 +4,12 @@ import type {
   Action,
   ApiFailure,
   Command,
+  GameRules,
   Profile,
   TableView,
 } from "@/game/protocol";
 import type { Difficulty } from "@/game/bot";
+import { useBrowserReady } from "./use-browser-ready";
 
 type Access = { code: string; key: string };
 type Start = Profile &
@@ -15,6 +17,7 @@ type Start = Profile &
     | { mode: "join"; code: string }
     | {
         mode: "solo" | "friends";
+        rules: GameRules;
         bots: number;
         difficulty: Difficulty;
         roundLimit: number;
@@ -56,10 +59,20 @@ function randomKey() {
     b.toString(16).padStart(2, "0"),
   ).join("");
 }
-export function tableURL(code?: string, solo = false) {
+export function tableURL(
+  code?: string,
+  solo = false,
+  kind: GameRules["kind"] = "stacks",
+) {
   const url = new URL(location.pathname, location.origin);
   if (code) url.searchParams.set(solo ? "solo" : "room", code);
+  if (kind === "makao") url.searchParams.set("game", kind);
   return url.href;
+}
+function menuGame() {
+  return new URLSearchParams(location.search).get("game") === "makao"
+    ? "makao"
+    : "stacks";
 }
 
 class RequestFailure extends Error {
@@ -98,16 +111,44 @@ async function request(command: Command): Promise<TableView | null> {
   }
 }
 
+function readLink() {
+  const entry: {
+    kind: GameRules["kind"];
+    access: Access | null;
+    invite: string;
+    error: string;
+  } = { kind: "stacks", access: null, invite: "", error: "" };
+  if (typeof window === "undefined") return entry;
+  entry.kind = menuGame();
+  const params = new URLSearchParams(location.search);
+  const code = (params.get("room") || params.get("solo") || "")
+    .trim()
+    .toUpperCase();
+  if (!code) return entry;
+  if (!/^[A-Z2-9]{6}$/.test(code)) {
+    entry.error = "That invite looks incomplete. Ask the host for a new link.";
+    return entry;
+  }
+  const key = seatKey(code);
+  if (key) entry.access = { code, key };
+  else if (params.has("room")) entry.invite = code;
+  else entry.error = "Open your solo game in the tab where you started it.";
+  return entry;
+}
+
 export function useTable() {
+  const ready = useBrowserReady();
+  const [start] = useState(readLink);
+  const [kind, setKind] = useState(start.kind);
   const [table, setTable] = useState<TableView | null>(null);
-  const [access, setAccess] = useState<Access | null>(null);
+  const [access, setAccess] = useState(start.access);
   const [busy, setBusy] = useState(false);
   const [offline, setOffline] = useState(false);
-  const [error, setError] = useState("");
-  const [invite, setInvite] = useState("");
+  const [error, setError] = useState(start.error);
+  const [invite, setInvite] = useState(start.invite);
   const submitting = useRef(false);
   const pendingJoin = useRef<Access | null>(null);
-  const current = useRef<Access | null>(null);
+  const current = useRef(start.access);
   const syncNow = useRef<() => void>(() => {});
 
   const reset = useCallback((message = "") => {
@@ -119,11 +160,16 @@ export function useTable() {
     setInvite("");
     setOffline(false);
     setError(message);
-    history.replaceState(history.state, "", tableURL());
+    history.replaceState(
+      history.state,
+      "",
+      tableURL(undefined, false, menuGame()),
+    );
   }, []);
 
   const accept = useCallback((view: TableView) => {
     setOffline(false);
+    setKind(view.rules.kind);
     setTable((prev) =>
       prev && prev.code === view.code && prev.revision > view.revision
         ? prev
@@ -132,22 +178,13 @@ export function useTable() {
   }, []);
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const code = (params.get("room") || params.get("solo") || "")
-      .trim()
-      .toUpperCase();
-    if (!code) return;
-    if (!/^[A-Z2-9]{6}$/.test(code)) {
-      reset("That invite looks incomplete. Ask the host for a new link.");
-      return;
-    }
-    const key = seatKey(code);
-    if (key) {
-      current.current = { code, key };
-      setAccess(current.current);
-    } else if (params.has("room")) setInvite(code);
-    else reset("Open your solo game in the tab where you started it.");
-  }, [reset]);
+    if (start.error)
+      history.replaceState(
+        history.state,
+        "",
+        tableURL(undefined, false, start.kind),
+      );
+  }, [start]);
 
   // A poll only reads a private view. The server advances a due computer
   // player once, even when several guests check in at the same instant.
@@ -260,6 +297,7 @@ export function useTable() {
               ...profile,
               bots: options.bots,
               mode: options.mode,
+              rules: options.rules,
               difficulty: options.difficulty,
               roundLimit: options.roundLimit,
               fillBots: options.fillBots,
@@ -274,23 +312,32 @@ export function useTable() {
       history.replaceState(
         history.state,
         "",
-        tableURL(view.code, view.mode === "solo"),
+        tableURL(view.code, view.mode === "solo", view.rules.kind),
       );
       setInvite("");
       accept(view);
     });
   }
-  function act(action: Action) {
-    return submit(async () => {
-      if (!access || !table) return;
+  async function act(
+    action: Action,
+    revision = table?.revision,
+  ): Promise<number | null> {
+    let saved: number | null = null;
+    await submit(async () => {
+      if (!access || revision === undefined || current.current !== access)
+        return;
       const view = await request({
         type: "act",
         ...access,
-        revision: table.revision,
+        revision,
         action,
       });
-      if (view) accept(view);
+      if (view) {
+        accept(view);
+        saved = view.revision;
+      }
     });
+    return saved;
   }
   function leave() {
     return submit(async () => {
@@ -306,16 +353,23 @@ export function useTable() {
     });
   }
   return {
+    ready,
+    kind: ready ? kind : ("stacks" as const),
+    selectGame(next: GameRules["kind"]) {
+      setKind(next);
+      setError("");
+      history.replaceState(history.state, "", tableURL(undefined, false, next));
+    },
     table,
-    invite,
+    invite: ready ? invite : "",
     busy,
     offline,
-    error,
+    error: ready ? error : "",
     enter,
     act,
     leave,
     reset,
-    restoring: !!access && !table,
+    restoring: ready && !!access && !table,
     clearError: () => setError(""),
   };
 }

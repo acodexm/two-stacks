@@ -53,7 +53,7 @@ test("a Polish host shares a clean URL and an English guest joins directly, play
     await expect(h.locator("html")).toHaveAttribute("lang", "pl");
     await button(h, "Graj ze znajomymi").click();
     await h.getByLabel("Twój nick").fill("Łucja");
-    await h.getByLabel("Liczba rund").selectOption("1");
+    await h.getByLabel("Liczba rund").fill("1");
     await button(h, "Utwórz pokój").click();
     const code = await h.getByTestId("room-code").innerText();
     await button(h, "Udostępnij").click();

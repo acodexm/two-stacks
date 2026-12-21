@@ -1,5 +1,7 @@
-import { cardName, points, rank, suit } from "../game/cards";
+import { cardName, isJoker, points, rank, suit } from "../game/cards";
 import { ANIMALS } from "../game/protocol";
+import { jokerCount, type MakaoRules } from "../game/makao";
+import { makaoText } from "./makao";
 
 export type Language = "en" | "pl";
 
@@ -61,13 +63,18 @@ function messages(language: Language) {
   const stack = (n: number) => text("Stack ", "Stos ") + n;
   const tie = (n: number) => text("Tie-break ", "Dogrywka ") + n;
   const round = (n: number) => text("Round ", "Runda ") + n;
+  const jokers = (n: number) =>
+    text(n + " jokers", n === 3 ? "3 jokery" : "6 jokerów");
+  const safeQueen = text("Safe queen (Q♠)", "Bezpieczna dama (Q♠)");
   return {
+    makao: makaoText(language),
     description: text(
-      "Play one card on each stack. Keep the gaps small and finish closest to zero. A card game for 2–6 players, solo or with friends.",
-      "Zagraj po jednej karcie na każdy stos. Wygrywa wynik najbliższy zeru. Gra karciana dla 2–6 osób, solo lub ze znajomymi.",
+      "Play Two Stacks or Makao with 2–6 players. Challenge computer opponents or invite friends to your table.",
+      "Zagraj w Two Stacks lub makao w gronie 2–6 osób. Zmierz się z botami albo zaproś znajomych do stołu.",
     ),
     language: text("Language", "Język"),
     modes: text("Game modes", "Tryby gry"),
+    chooseGame: text("Choose a game", "Wybierz grę"),
     solo: text("Play solo", "Graj solo"),
     friends: text("Play with friends", "Graj ze znajomymi"),
     guide: text("How to play", "Jak grać"),
@@ -109,10 +116,11 @@ function messages(language: Language) {
     share: text("Share", "Udostępnij"),
     inviteLink: text("Invite link", "Link do pokoju"),
     shareLink: text("Share this link", "Udostępnij ten link"),
-    inviteText: text(
-      "Join my table in Two Stacks!",
-      "Dołącz do mojego stołu w Two Stacks!",
-    ),
+    inviteText: (game: string) =>
+      text(
+        "Join my table in " + game + "!",
+        "Dołącz do mojego stołu w " + game + "!",
+      ),
     inviteUntilDeal: text(
       "Friends can join until the host deals.",
       "Znajomi mogą dołączyć do pierwszego rozdania.",
@@ -130,6 +138,29 @@ function messages(language: Language) {
         : n + (n === 1 ? " bot" : " bots") + " will join at the deal.",
     roundCount,
     roundsPerMatch: text("Rounds per match", "Liczba rund"),
+    fewerRounds: text("Fewer rounds", "Mniej rund"),
+    moreRounds: text("More rounds", "Więcej rund"),
+    jokers,
+    jokerNote: text(
+      "Each can stand for any card.",
+      "Każdy zastępuje dowolną kartę.",
+    ),
+    safeQueen,
+    queenNote: text(
+      "Blocks attacks from 2, 3, K♥ and K♠.",
+      "Blokuje ataki 2, 3, K♥ i K♠.",
+    ),
+    makaoOptions: (rules: MakaoRules, seats: number) =>
+      [
+        rules.jokers && jokers(jokerCount(seats)),
+        rules.queenBlocks && safeQueen,
+      ]
+        .filter(Boolean)
+        .join(" · ") || text("Standard rules", "Zasady podstawowe"),
+    logMakaoDraw: (n: number) =>
+      pl
+        ? "dobiera " + n + " " + plural(n, "kartę", "karty", "kart") + "."
+        : "drew " + cardCount(n) + ".",
     fillBots: text("Fill empty seats with bots", "Uzupełnij skład botami"),
     joinTable: text("Join a table", "Dołącz do stołu"),
     createTab: text("Create a room", "Nowy pokój"),
@@ -194,9 +225,11 @@ function messages(language: Language) {
 
     // Table, cards and turn prompts
     cardName: (card: number) =>
-      pl
-        ? polishRanks[rank(card)] + " " + polishSuits[suit(card)]
-        : cardName(card),
+      isJoker(card)
+        ? text("Joker", "joker")
+        : pl
+          ? polishRanks[rank(card)] + " " + polishSuits[suit(card)]
+          : cardName(card),
     cardCount,
     pointCount,
     pointWord,

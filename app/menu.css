@@ -5,7 +5,7 @@
   padding: var(--pad-t) var(--pad-r) var(--pad-b) var(--pad-l);
 }
 .main-menu {
-  --brand: min(76dvh, 85vw, 744px);
+  --brand: min(67dvh, 85vw, 744px);
   --button-w: clamp(306px, 41dvh, 378px);
   display: flex;
   flex-direction: column;
@@ -156,10 +156,10 @@
   }
 }
 .menu-buttons {
-  margin-top: clamp(23px, 3.3dvh, 40px);
+  margin-top: clamp(16px, 2.45dvh, 32px);
   width: min(var(--button-w), 82vw);
   display: grid;
-  gap: clamp(16px, 2.25dvh, 23px);
+  gap: clamp(14px, 2dvh, 21px);
   justify-items: center;
   position: relative;
   z-index: 1;
@@ -220,6 +220,49 @@
   width: 1.2em;
   height: 1.2em;
 }
+[data-game="makao"] :is(.wordmark, .small-wordmark) {
+  background-image: url("/art/makao.webp");
+}
+[data-game="makao"] .wordmark {
+  left: 7%;
+  width: 86%;
+  aspect-ratio: 2.5;
+}
+.game-selector {
+  display: flex;
+  width: 100%;
+  padding: 4px;
+  margin-bottom: 4px;
+  background: #042c24de;
+  box-shadow:
+    inset 0 0 0 1.5px #d5b16b,
+    0 3px 6px #001d1852;
+  border-radius: 15px;
+}
+.game-selector button {
+  display: inline-flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 42px;
+  border-radius: 11px;
+  line-height: 1.1;
+  font-weight: 900;
+  font-size: clamp(0.96rem, 2dvh, 1.12rem);
+}
+.game-selector svg {
+  width: 1.12em;
+  height: 1.12em;
+}
+.game-selector button[aria-pressed="true"] {
+  color: var(--forest);
+  background: var(--paper);
+  box-shadow: 0 2px 3px #001c1799;
+}
+.game-selector button[aria-pressed="false"]:hover {
+  color: var(--honey);
+}
 @media (max-aspect-ratio: 4/5) {
   .main-menu {
     --brand: min(88vw, 65dvh);
@@ -227,7 +270,7 @@
     margin-top: 1.6dvh;
   }
   .menu-buttons {
-    margin-top: 4.3dvh;
+    margin-top: 3.3dvh;
   }
   .menu-choice {
     border-radius: 16px;
@@ -245,9 +288,21 @@
     width: 25px;
   }
 }
+@media (max-height: 610px) and (max-aspect-ratio: 4/5) {
+  .main-menu {
+    --brand: min(81vw, 46dvh);
+    margin-top: 4dvh;
+  }
+  .menu-buttons {
+    gap: 12px;
+  }
+  .menu-choice {
+    min-height: 50px;
+  }
+}
 @media (max-height: 670px) and (min-aspect-ratio: 4/5) {
   .main-menu {
-    --brand: min(72dvh, 77vw);
+    --brand: min(58dvh, 77vw);
     --button-w: 300px;
   }
   .menu-buttons {
@@ -259,17 +314,16 @@
     font-size: 1.1rem;
   }
 }
-@media (max-height: 485px) and (min-aspect-ratio: 5/4) {
+@media (max-height: 610px) and (min-aspect-ratio: 5/4) {
   .main-menu {
     flex-direction: row;
     justify-content: center;
     gap: 4vw;
-    --brand: min(45vw, 90dvh);
+    --brand: min(44vw, 86dvh);
   }
   .menu-buttons {
-    width: 35vw;
-    max-width: 292px;
-    margin-top: 8dvh;
+    width: min(39vw, 300px);
+    margin-top: 9dvh;
   }
   .menu-choice {
     padding: 0.72em 0.45em;
@@ -280,5 +334,25 @@
   .instructions::before,
   .instructions::after {
     width: 18px;
+  }
+}
+
+@media (max-height: 420px) and (min-aspect-ratio: 5/4) {
+  .menu-buttons {
+    gap: 10px;
+    margin-top: 12dvh;
+  }
+  .menu-choice {
+    min-height: 44px;
+    padding: 8px 4px;
+    font-size: 1rem;
+  }
+  .game-selector button {
+    min-height: 36px;
+    font-size: 0.9rem;
+  }
+  .instructions {
+    min-height: 38px;
+    padding: 6px;
   }
 }

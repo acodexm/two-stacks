@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Check, Layers, LockKeyhole, Plus, Repeat2, Undo2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { Check, Repeat2, Undo2 } from "lucide-react";
 import { points, rankText, score, type Card, type Stack } from "@/game/cards";
 import {
   blankDraft,
@@ -10,107 +10,22 @@ import {
   stage,
   type Draft,
 } from "@/game/draft";
-import type { TableView } from "@/game/protocol";
+import type { RoundView } from "@/game/protocol";
 import type { GameView } from "@/game/rules";
 import { sound } from "./audio";
 import { useLanguage } from "./language";
 import type { GameText } from "@/i18n/messages";
-import { Avatar, Back, CardFace } from "./cards";
+import { Avatar, CardFace } from "./cards";
 import { useCardMotion } from "./card-motion";
 import { Hand } from "./hand";
-import { Result } from "./results";
-import { IconButton, Message } from "./ui";
-import type { TableClient } from "./use-table";
-
-interface Snapshot {
-  game: GameView;
-  table: TableView;
-}
-
-function Opponents({ game, table }: Snapshot) {
-  const { t } = useLanguage();
-  const others = Array.from(
-    { length: table.seats.length - 1 },
-    (_, i) => (table.me + 1 + i) % table.seats.length,
-  );
-  return (
-    <section
-      className="opponents"
-      aria-label={t.otherPlayers}
-      data-count={others.length}
-    >
-      {others.map((i) => {
-        const s = table.seats[i],
-          p = game.players[i];
-        const active = game.turn === i && game.phase !== "finished";
-        const out = p.count === 0;
-        const label = [
-          s.name,
-          s.bot && t.computer,
-          t.pointCount(p.score),
-          t.cardCount(p.count),
-          s.away && t.away,
-          active && t.playing,
-        ]
-          .filter(Boolean)
-          .join(", ");
-        return (
-          <div
-            key={s.name}
-            className={
-              "opponent" + (active ? " active" : "") + (out ? " out" : "")
-            }
-            aria-label={label}
-            title={label}
-          >
-            <div className="opponent-id">
-              <Avatar id={s.avatar} />
-              <div className="opponent-info">
-                <div className="seat-name">
-                  <strong dir="auto">{s.name}</strong>
-                  {(s.away || s.bot) && (
-                    <small>{s.away ? t.away : t.cpu}</small>
-                  )}
-                </div>
-                <div className="seat-details">
-                  <b>
-                    {points(p.score)}
-                    <span> {t.pts}</span>
-                  </b>
-                  <span>
-                    <Layers />
-                    {p.count}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="hidden-hand" aria-hidden="true" data-seat={i}>
-              {Array.from({ length: p.count }, (_, n) => {
-                const pos = n - (p.count - 1) / 2;
-                return (
-                  <span
-                    key={n}
-                    style={
-                      { "--pos": pos, "--arc": pos * pos } as CSSProperties
-                    }
-                  >
-                    <Back />
-                  </span>
-                );
-              })}
-              {out && (
-                <span className="out-label">
-                  <Check />
-                  {p.stage < game.tiebreak ? t.out : t.done}
-                </span>
-              )}
-            </div>
-          </div>
-        );
-      })}
-    </section>
-  );
-}
+import { IconButton } from "./ui";
+import { MakaoBoard } from "./makao-board";
+import {
+  Opponents,
+  Stock,
+  TableDialogs,
+  type BoardProps,
+} from "./table-pieces";
 
 interface PileProps {
   stack: Stack;
@@ -201,47 +116,6 @@ function Pile({
   );
 }
 
-function Stock({
-  game,
-  allowed,
-  onDraw,
-}: {
-  game: GameView;
-  allowed: boolean;
-  onDraw: () => void;
-}) {
-  const { t } = useLanguage();
-  const label = game.locked ? t.locked : game.drew ? t.drawn : t.draw;
-  return (
-    <button
-      type="button"
-      className={"pile stock" + (game.locked ? " locked" : "")}
-      disabled={!allowed}
-      onClick={onDraw}
-      aria-label={label + ", " + t.stock(game.deckCount)}
-    >
-      <span
-        className="card-slot"
-        data-deck
-        style={
-          {
-            "--stock": Math.max(3, Math.min(11, game.deckCount * 0.3)) + "px",
-          } as CSSProperties
-        }
-      >
-        <Back />
-        <span className="stock-count">
-          {game.locked ? <LockKeyhole /> : game.deckCount}
-        </span>
-      </span>
-      <span className="pile-label">
-        {game.locked ? <LockKeyhole /> : game.drew ? <Check /> : <Plus />}
-        {label}
-      </span>
-    </button>
-  );
-}
-
 function guideText(draft: Draft, g: GameView, me: number, t: GameText) {
   if (g.phase === "finished") return t.handsEmpty;
   if (g.turn !== me) {
@@ -262,14 +136,15 @@ function guideText(draft: Draft, g: GameView, me: number, t: GameText) {
   return t.pick;
 }
 
-type BoardProps = Snapshot & {
-  client: TableClient;
-  reduced: boolean;
-  leave: () => void;
-  log: () => void;
-  overlay: boolean;
-};
-export function Board({
+export function Board({ game, ...props }: BoardProps<RoundView>) {
+  return game.kind === "makao" ? (
+    <MakaoBoard game={game} {...props} />
+  ) : (
+    <StacksBoard game={game} {...props} />
+  );
+}
+
+function StacksBoard({
   client,
   game,
   table,
@@ -277,7 +152,7 @@ export function Board({
   leave,
   log,
   overlay,
-}: BoardProps) {
+}: BoardProps<GameView>) {
   const { t } = useLanguage();
   const me = table.me;
   const finished = game.phase === "finished",
@@ -310,25 +185,15 @@ export function Board({
     : null;
   const scene = useRef<HTMLDivElement>(null);
   const prepare = useCardMotion(scene, game, me, reduced);
-  const [notice, setNotice] = useState("");
-  useEffect(() => {
-    const recent = game.events.at(-1);
-    const message =
-      recent?.kind === "tie"
-        ? t.tieNotice(recent.level)
-        : recent?.kind === "lock"
-          ? t.lockNotice(table.seats[recent.actor].name)
-          : game.events.slice(-2).some((e) => e.kind === "recycle")
-            ? t.shuffled
-            : "";
-    if (!message) return;
-    setNotice(message);
-    const timer = setTimeout(() => setNotice(""), 2600);
-    return () => {
-      clearTimeout(timer);
-      setNotice("");
-    };
-  }, [game.sequence, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  const recent = game.events.at(-1);
+  const notice =
+    recent?.kind === "tie"
+      ? t.tieNotice(recent.level)
+      : recent?.kind === "lock"
+        ? t.lockNotice(table.seats[recent.actor].name)
+        : game.events.slice(-2).some((e) => e.kind === "recycle")
+          ? t.shuffled
+          : "";
 
   function update(plan: Draft) {
     if (disabled) return;
@@ -458,25 +323,13 @@ export function Board({
         </div>
       </footer>
       {notice && (
-        <div className="notice" role="status">
+        <div className="notice" key={game.sequence} role="status">
           {notice}
         </div>
       )}
-      {client.error && !overlay && (
-        <div className="floating-error">
-          <Message error={client.error} clear={client.clearError} />
-        </div>
-      )}
-      {finished && !overlay && (
-        <Result
-          table={table}
-          game={game}
-          client={client}
-          reduced={reduced}
-          leave={leave}
-          log={log}
-        />
-      )}
+      <TableDialogs
+        {...{ client, game, table, reduced, leave, log, overlay }}
+      />
     </div>
   );
 }

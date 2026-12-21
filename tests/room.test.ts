@@ -185,7 +185,8 @@ test("double-tap draws, out-of-turn play and stale retries do not mutate a secon
     req(move),
     (e: unknown) => e instanceof TableError && e.kind === "stale",
   );
-  assert.deepEqual(next.game!.tops, [b, a]);
+  assert.equal(next.game?.kind, "stacks");
+  assert.deepEqual(next.game.tops, [b, a]);
   assert.equal((await req(sync(code, 2))).game!.turn, 1);
 });
 
@@ -273,7 +274,8 @@ test("the next round remembers wins and starts with the player most behind, then
       round,
     );
     if (round === 1) {
-      const previous = view.game!.players.map((p) => p.score);
+      assert.equal(view.game?.kind, "stacks");
+      const previous = view.game.players.map((p) => p.score);
       view = await req(act(view, 1, { type: "deal" }));
       assert.equal(view.round, 2);
       assert.equal(previous[view.game!.turn], Math.min(...previous));
@@ -297,13 +299,14 @@ test("default four rounds, validated count, and only the host can edit the lobby
       commandSchema.safeParse({ ...create, roundLimit }).success,
       false,
     );
-    assert.equal(
-      commandSchema.safeParse({
-        ...act(guest, 1, { type: "deal" }),
-        action: { type: "setRounds", roundLimit },
-      }).success,
-      false,
-    );
+    for (const type of ["setRounds", "deal"])
+      assert.equal(
+        commandSchema.safeParse({
+          ...act(guest, 1, { type: "deal" }),
+          action: { type, roundLimit },
+        }).success,
+        false,
+      );
   }
   assert.equal(
     commandSchema.safeParse({ ...create, fillBots: "yes" }).success,
@@ -321,8 +324,18 @@ test("default four rounds, validated count, and only the host can edit the lobby
     act(guest, 1, { type: "setRounds", roundLimit: 20 }),
   );
   assert.equal((await req(sync(code, 2))).roundLimit, 20);
-  const dealt = await req(act(changed, 1, { type: "deal" }));
+  await assert.rejects(
+    req(act(changed, 2, { type: "deal", roundLimit: 13 })),
+    /host/,
+  );
+  const dealt = await req(act(changed, 1, { type: "deal", roundLimit: 13 }));
   assert.equal(dealt.seats.length, 2);
+  assert.equal(dealt.roundLimit, 13);
+  await assert.rejects(
+    req(act(dealt, 1, { type: "deal", roundLimit: 8 })),
+    /underway/,
+  );
+  assert.equal((await req(sync(code, 2))).roundLimit, 13);
   await assert.rejects(
     req(act(dealt, 1, { type: "setRounds", roundLimit: 4 })),
     /underway/,
@@ -360,12 +373,13 @@ test("auto-fill waits for the deal and frees only automatic seats on return to t
     t = await req(
       act(t, id, {
         type: "play",
-        plays: t.game!.tiebreak
-          ? [{ stack: 0, card: a }]
-          : [
-              { stack: 0, card: a },
-              { stack: 1, card: b },
-            ],
+        plays:
+          t.game!.phase === "tiebreak"
+            ? [{ stack: 0, card: a }]
+            : [
+                { stack: 0, card: a },
+                { stack: 1, card: b },
+              ],
       }),
       now,
     );
@@ -414,8 +428,10 @@ async function series(roundLimit: number, players = 2) {
   async function finish(winner: number, penalty = 100, extra = false) {
     table = await req(act(table, 1, { type: extra ? "extraRound" : "deal" }));
     assert.equal(table.matchResult, null);
-    assert.ok(table.game!.players.every((p) => p.count === 6 && p.score === 0));
+    assert.equal(table.game?.kind, "stacks");
+    assert.ok(table.game.players.every((p) => p.count === 6 && p.score === 0));
     const game = store.entries.get(code)!.room.game!;
+    assert.equal(game.kind, "stacks");
     game.players.forEach((p, i) => {
       if (i !== winner) p.score = -penalty;
     });
@@ -461,7 +477,8 @@ test("a match counts round wins only, never adds penalties, and resets cleanly f
     final.seats.map((s) => s.wins),
     [2, 1],
   );
-  assert.ok(final.game!.players[0].score < -900);
+  assert.equal(final.game?.kind, "stacks");
+  assert.ok(final.game.players[0].score < -900);
   assert.deepEqual(final.matchResult, { leaders: [0], offerExtra: false });
   assert.deepEqual((await req(sync(code, 2))).matchResult, final.matchResult);
   await assert.rejects(req(act(final, 1, { type: "deal" })), /complete/);
@@ -518,4 +535,186 @@ test("unused rooms expire and room creation cleans them up", async () => {
   await assert.rejects(req(sync(code, 1), ROOM_LIFETIME), /not found/);
   await req(create, ROOM_LIFETIME + 1);
   assert.equal(store.entries.size, 1);
+});
+
+test("Makao has opt-in rules, validates declarations and rejects cross-game moves", async () => {
+  const request = commandSchema.parse({ ...create, rules: { kind: "makao" } });
+  assert.equal(request.type, "create");
+  assert.deepEqual(request.rules, {
+    kind: "makao",
+    jokers: false,
+    queenBlocks: false,
+  });
+  for (const rules of [
+    { kind: "makao", jokers: 3 },
+    { kind: "makao", queenBlocks: "false" },
+    { kind: "stacks", queenBlocks: true },
+    { kind: "unknown" },
+  ])
+    assert.equal(commandSchema.safeParse({ ...create, rules }).success, false);
+  const { req, guest } = await setup();
+  const options = { kind: "makao" as const, jokers: true, queenBlocks: true };
+  await assert.rejects(
+    req(act(guest, 1, { type: "setMakao", rules: options })),
+    /different game/,
+  );
+  const t = await req(act(guest, 1, { type: "deal" }));
+  await assert.rejects(
+    req(act(t, 1, { type: "makaoPlay", cards: [{ card: 0 }] })),
+    /different game/,
+  );
+  await assert.rejects(req(act(t, 1, { type: "pass" })), /different game/);
+  for (const move of [
+    { cards: [] },
+    { cards: [{ card: 110 }] },
+    { cards: [{ card: 104, as: 52 }] },
+    { cards: [{ card: 104, as: 1.5 }] },
+    { cards: [{ card: 0 }], suit: 4 },
+    { cards: [{ card: 10 }], demand: 11 },
+    { cards: [{ card: 11 }], call: "yes" },
+  ]) {
+    assert.equal(
+      commandSchema.safeParse({
+        ...act(t, 1, { type: "pass" }),
+        action: { type: "makaoPlay", ...move },
+      }).success,
+      false,
+    );
+  }
+  assert.ok(
+    commandSchema.safeParse(
+      act(t, 1, {
+        type: "makaoPlay",
+        cards: [{ card: 109, as: 51 }],
+      }),
+    ).success,
+  );
+});
+
+test("players share Makao settings, private deals, rematches and lobby resets", async () => {
+  const store = new MemoryStore();
+  const req = async (command: Command, now = 0) =>
+    (await execute(store, commandSchema.parse(command), now, () => 0))!;
+  const rules = { kind: "makao" as const, jokers: true, queenBlocks: true };
+  let t = await req({
+    ...create,
+    rules: { ...rules, jokers: false, queenBlocks: false },
+    roundLimit: 1,
+  });
+  const code = t.code;
+  t = await req(join(code, 2));
+  await assert.rejects(req(act(t, 2, { type: "setMakao", rules })), /host/);
+  t = await req(act(t, 1, { type: "setMakao", rules }));
+  assert.deepEqual((await req(sync(code, 2))).rules, rules);
+  t = await req(act(t, 1, { type: "deal" }));
+  assert.equal(t.game?.kind, "makao");
+  assert.equal(t.game.queenBlocks, true);
+  assert.equal(t.game.deckCount + t.game.depth + 10, 55);
+  const guest = await req(sync(code, 2));
+  assert.equal(guest.game?.kind, "makao");
+  assert.equal(guest.game.top, t.game.top);
+  assert.equal(guest.game.hand.length, 5);
+  assert.equal(new Set([...guest.game.hand, ...t.game.hand]).size, 10);
+  assert.equal("pile" in guest.game || "deck" in guest.game, false);
+  assert.ok(guest.game.players.every((p) => !("hand" in p)));
+  await assert.rejects(req(act(t, 1, { type: "setMakao", rules })), /underway/);
+  await assert.rejects(
+    req(act(t, 1, { type: "play", plays: [{ stack: 0, card: 0 }] })),
+    /different game/,
+  );
+  await assert.rejects(req(act(t, 2, { type: "draw" })), /your turn/);
+  await assert.rejects(
+    req(
+      act(t, 1, { type: "makaoPlay", cards: [{ card: guest.game.hand[0] }] }),
+    ),
+    /hand/,
+  );
+  const g = store.entries.get(code)!.room.game!;
+  assert.equal(g.kind, "makao");
+  g.players[0].hand = [104];
+  g.players[1].hand = [20, 33];
+  const last = act(t, 1, { type: "makaoPlay", cards: [{ card: 104, as: 11 }] });
+  const results = await Promise.allSettled([req(last), req(last)]);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  t = await req(sync(code, 2));
+  assert.equal(t.game?.winner, 0);
+  assert.equal(t.seats[0].wins, 1);
+  assert.deepEqual(t.matchResult, { leaders: [0], offerExtra: false });
+  assert.deepEqual(t.results, [{ round: 1, winner: 0 }]);
+  t = await req(act(t, 1, { type: "rematch" }));
+  assert.equal(t.game?.kind, "makao");
+  assert.deepEqual(t.rules, rules);
+  assert.equal(t.seats[0].wins, 0);
+  assert.equal(t.game.hand.length, 5);
+  const rematch = store.entries.get(code)!.room.game!;
+  assert.equal(rematch.kind, "makao");
+  rematch.players[0].hand = [11];
+  t = await req(act(t, 1, { type: "makaoPlay", cards: [{ card: 11 }] }));
+  t = await req(act(t, 1, { type: "lobby" }));
+  assert.deepEqual(t.rules, rules);
+  t = await req(act(t, 1, { type: "setFillBots", enabled: true }));
+  t = await req(act(t, 1, { type: "deal" }));
+  assert.equal(t.game?.kind, "makao");
+  assert.equal(t.seats.length, 6);
+  assert.equal(t.game.deckCount + t.game.depth + 30, 110);
+  const substitute = await req(sync(code, 2), 61_000);
+  assert.equal(substitute.host, 1);
+  assert.deepEqual(substitute.rules, rules);
+  assert.ok(substitute.game!.sequence > 0);
+});
+
+test("solo Makao bots, next rounds and old saved Two Stacks rooms use the right engine", async () => {
+  const { req, store, code } = await setup();
+  const table = await req(sync(code, 1));
+  await req(act(table, 1, { type: "deal" }));
+  const old = store.entries.get(code)!.room;
+  Reflect.deleteProperty(old, "rules");
+  Reflect.deleteProperty(old.game!, "kind");
+  const restored = await req(sync(code, 1));
+  assert.deepEqual(restored.rules, { kind: "stacks" });
+  assert.equal(restored.game?.kind, "stacks");
+  assert.equal(
+    (await req(act(restored, 1, { type: "draw" }))).game?.hand.length,
+    8,
+  );
+
+  for (let bots = 1; bots <= 5; bots++) {
+    const soloStore = new MemoryStore();
+    const random = () => 0.9;
+    const rules = { kind: "makao" as const, jokers: true, queenBlocks: false };
+    const t: TableView = (await execute(
+      soloStore,
+      { ...create, mode: "solo", bots, rules },
+      0,
+      random,
+    ))!;
+    assert.equal(t.game?.kind, "makao");
+    assert.equal(
+      t.game.deckCount + t.game.depth + 5 * (bots + 1),
+      bots < 4 ? 55 : 110,
+    );
+    assert.equal(t.botWait, 1900);
+    const played = (await execute(soloStore, sync(t.code, 1), 1900, random))!;
+    assert.equal(played.revision, t.revision + 1);
+    const g = soloStore.entries.get(t.code)!.room.game!;
+    assert.equal(g.kind, "makao");
+    g.turn = 0;
+    g.effect = null;
+    g.drew = false;
+    g.players[0].hand = [11];
+    const end = (await execute(
+      soloStore,
+      act(played, 1, { type: "makaoPlay", cards: [{ card: 11 }] }),
+      1901,
+    ))!;
+    const next = (await execute(
+      soloStore,
+      act(end, 1, { type: "deal" }),
+      1902,
+    ))!;
+    assert.equal(next.round, 2);
+    assert.deepEqual(next.rules, rules);
+    assert.equal(next.seats[0].wins, 1);
+    assert.equal(next.game?.kind, "makao");
+  }
 });

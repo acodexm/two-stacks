@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import type { GameView } from "../game/rules";
 import type { TableView } from "../game/protocol";
 import type { Card } from "../game/cards";
 
@@ -30,6 +31,7 @@ export function watch(page: Page) {
           if (
             "deck" in view.game ||
             "piles" in view.game ||
+            "pile" in view.game ||
             view.game.players.some((p) => "hand" in p)
           )
             errors.push("Leaked hidden cards");
@@ -63,6 +65,12 @@ export async function waitToPlay(page: Page) {
   await expect(page.locator(".board.my-turn")).toBeVisible({ timeout: 26000 });
 }
 
+export function stacksGame(table: TableView): GameView {
+  if (table.game?.kind !== "stacks")
+    throw new Error("Expected a Two Stacks deal");
+  return table.game;
+}
+
 export async function playTurn(page: Page, cards: Card[], tie = false) {
   await waitToPlay(page);
   await byCard(page, cards[0]).click();
@@ -77,7 +85,8 @@ export async function playTurn(page: Page, cards: Card[], tie = false) {
   await commit(page).click();
   const result = await response;
   expect(result.ok()).toBe(true);
-  return (await result.json()) as TableView;
+  const table = (await result.json()) as TableView;
+  return { ...table, game: stacksGame(table) };
 }
 
 export async function quit(page: Page) {
