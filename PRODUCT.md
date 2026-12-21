@@ -1,0 +1,38 @@
+# Two Stacks
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Stack
+
+TypeScript with a small server, prepared for Codex Pages and run locally. The implementation uses React and the Sites Vinext starter, with a Worker and a D1 database for shared rooms.
+
+## Users
+
+One player practising against computer opponents, or a group of friends playing online using a shared link. Every seat needs a unique name within its room. No account or sign-in is required.
+
+## Product purpose
+
+Play the original two-stack game from the first deal through the last tie-break. Starting the game, reading a move and finishing the round should work for players who have never seen these rules.
+
+## Operating context
+
+Open on a 3D card table offering Play solo, Play with friends and How to play. An invite takes its recipient straight to that room. The requested handoff is a working local project ready to host. There is no request for a public deployment.
+
+## Rules and constraints
+
+- Two to six players. Shuffle a 52-card deck without jokers, deal six private cards to each player and start two stacks face up.
+- Start at random or with the player carrying the most negative points. Play one card on each stack every turn. Optionally draw exactly two once before committing a turn.
+- Suits do not affect scoring. Count intervening ranks along the shorter arc of the rank circle with the ace between king and two. The score for 3 on 5 is −1. Fewest penalties wins.
+- Lock the draw pile at the first empty hand. Finish all hands. If the draw pile runs out, keep the visible stack tops and shuffle the remaining played cards.
+- Only tied leaders draw two each for a tie-break. The earliest finisher among them starts. Play one card on either stack per turn until empty and repeat for tied leaders if necessary.
+
+## Product principles
+
+- Keep private cards on the right side of the table.
+- Make the cost of each play clear before a player commits it.
+- Give the cards convincing depth and motion without obscuring ranks or controls.
+- Preserve direct, anonymous access to the game.
