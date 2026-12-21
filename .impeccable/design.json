@@ -1,0 +1,617 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T15:24:00.526Z",
+  "title": "Two Stacks design system",
+  "extensions": {
+    "colorMeta": {
+      "forest": {
+        "role": "primary",
+        "displayName": "Forest green",
+        "tonalRamp": [
+          "oklch(15% 0.0540 173.75)",
+          "oklch(26% 0.0540 173.75)",
+          "oklch(38% 0.0540 173.75)",
+          "oklch(49% 0.0540 173.75)",
+          "oklch(61% 0.0540 173.75)",
+          "oklch(72% 0.0540 173.75)",
+          "oklch(84% 0.0540 173.75)",
+          "oklch(95% 0.0540 173.75)"
+        ]
+      },
+      "deep": {
+        "role": "primary",
+        "displayName": "Deep felt",
+        "tonalRamp": [
+          "oklch(15% 0.0458 176.04)",
+          "oklch(26% 0.0458 176.04)",
+          "oklch(38% 0.0458 176.04)",
+          "oklch(49% 0.0458 176.04)",
+          "oklch(61% 0.0458 176.04)",
+          "oklch(72% 0.0458 176.04)",
+          "oklch(84% 0.0458 176.04)",
+          "oklch(95% 0.0458 176.04)"
+        ]
+      },
+      "honey": {
+        "role": "secondary",
+        "displayName": "Honey",
+        "tonalRamp": [
+          "oklch(15% 0.1445 84.20)",
+          "oklch(26% 0.1445 84.20)",
+          "oklch(38% 0.1445 84.20)",
+          "oklch(49% 0.1445 84.20)",
+          "oklch(61% 0.1445 84.20)",
+          "oklch(72% 0.1445 84.20)",
+          "oklch(84% 0.1445 84.20)",
+          "oklch(95% 0.1445 84.20)"
+        ]
+      },
+      "gold": {
+        "role": "secondary",
+        "displayName": "Portrait gold",
+        "tonalRamp": [
+          "oklch(15% 0.1291 78.51)",
+          "oklch(26% 0.1291 78.51)",
+          "oklch(38% 0.1291 78.51)",
+          "oklch(49% 0.1291 78.51)",
+          "oklch(61% 0.1291 78.51)",
+          "oklch(72% 0.1291 78.51)",
+          "oklch(84% 0.1291 78.51)",
+          "oklch(95% 0.1291 78.51)"
+        ]
+      },
+      "brass-face": {
+        "role": "secondary",
+        "displayName": "Brass face",
+        "tonalRamp": [
+          "oklch(15% 0.1448 86.36)",
+          "oklch(26% 0.1448 86.36)",
+          "oklch(38% 0.1448 86.36)",
+          "oklch(49% 0.1448 86.36)",
+          "oklch(61% 0.1448 86.36)",
+          "oklch(72% 0.1448 86.36)",
+          "oklch(84% 0.1448 86.36)",
+          "oklch(95% 0.1448 86.36)"
+        ]
+      },
+      "brass-ink": {
+        "role": "secondary",
+        "displayName": "Brass lettering",
+        "tonalRamp": [
+          "oklch(15% 0.0605 66.39)",
+          "oklch(26% 0.0605 66.39)",
+          "oklch(38% 0.0605 66.39)",
+          "oklch(49% 0.0605 66.39)",
+          "oklch(61% 0.0605 66.39)",
+          "oklch(72% 0.0605 66.39)",
+          "oklch(84% 0.0605 66.39)",
+          "oklch(95% 0.0605 66.39)"
+        ]
+      },
+      "cost": {
+        "role": "secondary",
+        "displayName": "Penalty cream",
+        "tonalRamp": [
+          "oklch(15% 0.0819 86.49)",
+          "oklch(26% 0.0819 86.49)",
+          "oklch(38% 0.0819 86.49)",
+          "oklch(49% 0.0819 86.49)",
+          "oklch(61% 0.0819 86.49)",
+          "oklch(72% 0.0819 86.49)",
+          "oklch(84% 0.0819 86.49)",
+          "oklch(95% 0.0819 86.49)"
+        ]
+      },
+      "free": {
+        "role": "secondary",
+        "displayName": "Free play mint",
+        "tonalRamp": [
+          "oklch(15% 0.0866 155.03)",
+          "oklch(26% 0.0866 155.03)",
+          "oklch(38% 0.0866 155.03)",
+          "oklch(49% 0.0866 155.03)",
+          "oklch(61% 0.0866 155.03)",
+          "oklch(72% 0.0866 155.03)",
+          "oklch(84% 0.0866 155.03)",
+          "oklch(95% 0.0866 155.03)"
+        ]
+      },
+      "garnet": {
+        "role": "tertiary",
+        "displayName": "Garnet back",
+        "tonalRamp": [
+          "oklch(15% 0.1651 25.52)",
+          "oklch(26% 0.1651 25.52)",
+          "oklch(38% 0.1651 25.52)",
+          "oklch(49% 0.1651 25.52)",
+          "oklch(61% 0.1651 25.52)",
+          "oklch(72% 0.1651 25.52)",
+          "oklch(84% 0.1651 25.52)",
+          "oklch(95% 0.1651 25.52)"
+        ]
+      },
+      "suit-red": {
+        "role": "tertiary",
+        "displayName": "Red suit ink",
+        "tonalRamp": [
+          "oklch(15% 0.1953 25.60)",
+          "oklch(26% 0.1953 25.60)",
+          "oklch(38% 0.1953 25.60)",
+          "oklch(49% 0.1953 25.60)",
+          "oklch(61% 0.1953 25.60)",
+          "oklch(72% 0.1953 25.60)",
+          "oklch(84% 0.1953 25.60)",
+          "oklch(95% 0.1953 25.60)"
+        ]
+      },
+      "red": {
+        "role": "tertiary",
+        "displayName": "History red",
+        "tonalRamp": [
+          "oklch(15% 0.1764 24.66)",
+          "oklch(26% 0.1764 24.66)",
+          "oklch(38% 0.1764 24.66)",
+          "oklch(49% 0.1764 24.66)",
+          "oklch(61% 0.1764 24.66)",
+          "oklch(72% 0.1764 24.66)",
+          "oklch(84% 0.1764 24.66)",
+          "oklch(95% 0.1764 24.66)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Green ink",
+        "tonalRamp": [
+          "oklch(15% 0.0329 166.17)",
+          "oklch(26% 0.0329 166.17)",
+          "oklch(38% 0.0329 166.17)",
+          "oklch(49% 0.0329 166.17)",
+          "oklch(61% 0.0329 166.17)",
+          "oklch(72% 0.0329 166.17)",
+          "oklch(84% 0.0329 166.17)",
+          "oklch(95% 0.0329 166.17)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted green",
+        "tonalRamp": [
+          "oklch(15% 0.0298 157.41)",
+          "oklch(26% 0.0298 157.41)",
+          "oklch(38% 0.0298 157.41)",
+          "oklch(49% 0.0298 157.41)",
+          "oklch(61% 0.0298 157.41)",
+          "oklch(72% 0.0298 157.41)",
+          "oklch(84% 0.0298 157.41)",
+          "oklch(95% 0.0298 157.41)"
+        ]
+      },
+      "light": {
+        "role": "neutral",
+        "displayName": "Light sage",
+        "tonalRamp": [
+          "oklch(15% 0.0274 129.81)",
+          "oklch(26% 0.0274 129.81)",
+          "oklch(38% 0.0274 129.81)",
+          "oklch(49% 0.0274 129.81)",
+          "oklch(61% 0.0274 129.81)",
+          "oklch(72% 0.0274 129.81)",
+          "oklch(84% 0.0274 129.81)",
+          "oklch(95% 0.0274 129.81)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Ivory",
+        "tonalRamp": [
+          "oklch(15% 0.0280 86.64)",
+          "oklch(26% 0.0280 86.64)",
+          "oklch(38% 0.0280 86.64)",
+          "oklch(49% 0.0280 86.64)",
+          "oklch(61% 0.0280 86.64)",
+          "oklch(72% 0.0280 86.64)",
+          "oklch(84% 0.0280 86.64)",
+          "oklch(95% 0.0280 86.64)"
+        ]
+      },
+      "suit-black": {
+        "role": "neutral",
+        "displayName": "Black suit ink",
+        "tonalRamp": [
+          "oklch(15% 0.0123 178.22)",
+          "oklch(26% 0.0123 178.22)",
+          "oklch(38% 0.0123 178.22)",
+          "oklch(49% 0.0123 178.22)",
+          "oklch(61% 0.0123 178.22)",
+          "oklch(72% 0.0123 178.22)",
+          "oklch(84% 0.0123 178.22)",
+          "oklch(95% 0.0123 178.22)"
+        ]
+      },
+      "card-stock": {
+        "role": "neutral",
+        "displayName": "Card stock",
+        "tonalRamp": [
+          "oklch(15% 0.0220 89.79)",
+          "oklch(26% 0.0220 89.79)",
+          "oklch(38% 0.0220 89.79)",
+          "oklch(49% 0.0220 89.79)",
+          "oklch(61% 0.0220 89.79)",
+          "oklch(72% 0.0220 89.79)",
+          "oklch(84% 0.0220 89.79)",
+          "oklch(95% 0.0220 89.79)"
+        ]
+      },
+      "field": {
+        "role": "neutral",
+        "displayName": "Field paper",
+        "tonalRamp": [
+          "oklch(15% 0.0095 93.57)",
+          "oklch(26% 0.0095 93.57)",
+          "oklch(38% 0.0095 93.57)",
+          "oklch(49% 0.0095 93.57)",
+          "oklch(61% 0.0095 93.57)",
+          "oklch(72% 0.0095 93.57)",
+          "oklch(84% 0.0095 93.57)",
+          "oklch(95% 0.0095 93.57)"
+        ]
+      },
+      "field-ink": {
+        "role": "neutral",
+        "displayName": "Field ink",
+        "tonalRamp": [
+          "oklch(15% 0.0507 164.58)",
+          "oklch(26% 0.0507 164.58)",
+          "oklch(38% 0.0507 164.58)",
+          "oklch(49% 0.0507 164.58)",
+          "oklch(61% 0.0507 164.58)",
+          "oklch(72% 0.0507 164.58)",
+          "oklch(84% 0.0507 164.58)",
+          "oklch(95% 0.0507 164.58)"
+        ]
+      },
+      "segment": {
+        "role": "neutral",
+        "displayName": "Segment track",
+        "tonalRamp": [
+          "oklch(15% 0.0421 87.37)",
+          "oklch(26% 0.0421 87.37)",
+          "oklch(38% 0.0421 87.37)",
+          "oklch(49% 0.0421 87.37)",
+          "oklch(61% 0.0421 87.37)",
+          "oklch(72% 0.0421 87.37)",
+          "oklch(84% 0.0421 87.37)",
+          "oklch(95% 0.0421 87.37)"
+        ]
+      },
+      "on-forest": {
+        "role": "neutral",
+        "displayName": "Ivory on forest",
+        "tonalRamp": [
+          "oklch(15% 0.0325 91.66)",
+          "oklch(26% 0.0325 91.66)",
+          "oklch(38% 0.0325 91.66)",
+          "oklch(49% 0.0325 91.66)",
+          "oklch(61% 0.0325 91.66)",
+          "oklch(72% 0.0325 91.66)",
+          "oklch(84% 0.0325 91.66)",
+          "oklch(95% 0.0325 91.66)"
+        ]
+      },
+      "focus-felt": {
+        "role": "neutral",
+        "displayName": "Felt focus",
+        "tonalRamp": [
+          "oklch(15% 0.1205 88.44)",
+          "oklch(26% 0.1205 88.44)",
+          "oklch(38% 0.1205 88.44)",
+          "oklch(49% 0.1205 88.44)",
+          "oklch(61% 0.1205 88.44)",
+          "oklch(72% 0.1205 88.44)",
+          "oklch(84% 0.1205 88.44)",
+          "oklch(95% 0.1205 88.44)"
+        ]
+      },
+      "focus-paper": {
+        "role": "neutral",
+        "displayName": "Paper focus",
+        "tonalRamp": [
+          "oklch(15% 0.1017 70.81)",
+          "oklch(26% 0.1017 70.81)",
+          "oklch(38% 0.1017 70.81)",
+          "oklch(49% 0.1017 70.81)",
+          "oklch(61% 0.1017 70.81)",
+          "oklch(72% 0.1017 70.81)",
+          "oklch(84% 0.1017 70.81)",
+          "oklch(95% 0.1017 70.81)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Sheet heading",
+        "purpose": "Title a dialog or lobby."
+      },
+      "turn": {
+        "displayName": "Turn prompt",
+        "purpose": "Identify the current turn."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Set instructions and supporting copy."
+      },
+      "menu": {
+        "displayName": "Menu choice",
+        "purpose": "Label game modes."
+      },
+      "action": {
+        "displayName": "Primary action",
+        "purpose": "Label the next step on paper."
+      },
+      "field": {
+        "displayName": "Text field",
+        "purpose": "Display a player name or room code."
+      },
+      "segment": {
+        "displayName": "Segment",
+        "purpose": "Label mutually exclusive choices."
+      },
+      "pile": {
+        "displayName": "Pile label",
+        "purpose": "Identify the stack or deck."
+      }
+    },
+    "shadows": [
+      {
+        "name": "paper",
+        "value": "0 2px 3px #20100040, 0 11px 22px -5px #011b18a8",
+        "purpose": "Lift a proposed play or a notice."
+      },
+      {
+        "name": "hand",
+        "value": "0 0 0 0.7px #cdb693, -2px 2px 5px #3826074f, 0 9px 14px -4px #00130ec4",
+        "purpose": "Separate overlapping cards."
+      },
+      {
+        "name": "hand-selected",
+        "value": "0 0 0 3px #ffcf61, 0 13px 15px -2px #00130eb0",
+        "purpose": "Outline the raised face in gold."
+      },
+      {
+        "name": "pile",
+        "value": "0 3px 4px #1a17065c, 0 12px 15px -4px #0019129e",
+        "purpose": "Anchor the stack to the table."
+      },
+      {
+        "name": "brass",
+        "value": "inset 0 2px 1.5px #fff4bc, inset 0 -2px 2px #e9962366, 0 3px 1px #be7016, 0 5px 1px #935013, 0 9px 14px -5px #381e0673",
+        "purpose": "Build up the rim on a brass action."
+      },
+      {
+        "name": "ivory",
+        "value": "inset 0 2px 1px white, inset 0 -2px 2px #efd2a48f, 0 3px 1px #cfb687, 0 5px 1px #947c54, 0 9px 14px -5px #29140180",
+        "purpose": "Build up the rim on an ivory action."
+      },
+      {
+        "name": "utility",
+        "value": "inset 0 0 0 1.5px #dab579, inset 0 3px 4px #ffffff38, 0 3px 2px #011d19, 0 6px 12px #001c174d",
+        "purpose": "Frame circular controls on felt."
+      },
+      {
+        "name": "sheet",
+        "value": "inset 0 0 0 2px #fff3cc, inset 0 0 0 6px #f7eac8, inset 0 0 0 7px #c09952, 0 5px 1px #be9c63, 0 13px 15px -6px #00241e9c, 0 32px 80px -15px #001914a6",
+        "purpose": "Frame and raise a paper dialog."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Settle interface movements quickly."
+      },
+      {
+        "name": "button",
+        "value": "0.15s",
+        "purpose": "Lift or depress a control."
+      },
+      {
+        "name": "sheet",
+        "value": "0.32s",
+        "purpose": "Bring a sheet into view."
+      },
+      {
+        "name": "hand-lift",
+        "value": "0.24s",
+        "purpose": "Raise a focused card."
+      },
+      {
+        "name": "fan",
+        "value": "900ms",
+        "purpose": "Spread the three opening cards."
+      },
+      {
+        "name": "flight-ease",
+        "value": "cubic-bezier(.27,.64,.34,1)",
+        "purpose": "Ease a travelling card into its slot."
+      },
+      {
+        "name": "deal",
+        "value": "380ms",
+        "purpose": "Deal each private card, with an 80ms stagger."
+      },
+      {
+        "name": "draw",
+        "value": "430ms",
+        "purpose": "Reveal the two drawn cards 125ms apart."
+      },
+      {
+        "name": "reduced",
+        "value": "0.01ms",
+        "purpose": "Minimize CSS transitions and animations. Omit card flights and show the open fan."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "portrait-felt",
+        "value": "(max-aspect-ratio: 4/5)"
+      },
+      {
+        "name": "short-menu",
+        "value": "(max-height: 670px) and (min-aspect-ratio: 4/5)"
+      },
+      {
+        "name": "landscape-menu",
+        "value": "(max-height: 485px) and (min-aspect-ratio: 5/4)"
+      },
+      {
+        "name": "opponents",
+        "value": "(max-width: 980px)"
+      },
+      {
+        "name": "compact-table",
+        "value": "(max-width: 740px)"
+      },
+      {
+        "name": "compact-sheets",
+        "value": "(max-width: 600px)"
+      },
+      {
+        "name": "phone",
+        "value": "(max-width: 480px)"
+      },
+      {
+        "name": "history",
+        "value": "(max-width: 420px)"
+      },
+      {
+        "name": "small-phone",
+        "value": "(max-width: 360px)"
+      },
+      {
+        "name": "short-sheet",
+        "value": "(max-height: 700px)"
+      },
+      {
+        "name": "short-results",
+        "value": "(max-height: 680px)"
+      },
+      {
+        "name": "landscape-table",
+        "value": "(max-height: 600px) and (min-aspect-ratio: 6/5)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Use for the next step on a paper sheet.",
+      "html": "<button type=\"button\" class=\"ds-deal\">Deal cards</button>",
+      "css": ".ds-deal { font: inherit; color: #412605; cursor: pointer; touch-action: manipulation; border: 0; padding: 0.7em 1.15em 0.74em; background: linear-gradient(180deg, #ffe499 0%, #ffce57 38%, #ffb934 100%); -webkit-tap-highlight-color: transparent; user-select: none; transition: filter 0.15s, transform 0.15s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), background-color 0.15s; font-family: var(--text, 'Nunito Variable', ui-rounded, 'Avenir Next', sans-serif); font-variant-numeric: tabular-nums; line-height: 1.18; font-weight: 900; font-size: 1.125rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.58em; letter-spacing: -0.015em; text-decoration: none; position: relative; min-height: 52px; width: 100%; border-radius: 15px; box-shadow: inset 0 2px 1.5px #fff4bc, inset 0 -2px 2px #e9962366, 0 3px 1px #be7016, 0 5px 1px #935013, 0 9px 14px -5px #381e0673; text-shadow: 0 1px 1px #fff2ae85; text-align: center; } .ds-deal:focus-visible { outline: 3px solid #ffda7c; outline-offset: 4px; outline-color: #90601c; } @media (hover: hover) { .ds-deal:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.08); } } .ds-deal:not(:disabled):active { transform: translateY(3px); filter: brightness(0.98); } .ds-deal:disabled { cursor: default; filter: saturate(0.25) brightness(0.93); opacity: 0.72; } @media (prefers-reduced-motion: reduce) { .ds-deal { transition-duration: 0.01ms; } }"
+    },
+    {
+      "name": "Play solo",
+      "kind": "button",
+      "refersTo": "menu-solo",
+      "description": "The brass button opens solo setup.",
+      "html": "<button type=\"button\" class=\"ds-solo\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"5\"></circle><path d=\"M20 21a8 8 0 0 0-16 0\"></path></svg>Play solo</button>",
+      "css": ".ds-solo { font: inherit; color: #412605; cursor: pointer; touch-action: manipulation; border: 0; padding: 0.7em 1.15em 0.74em; background: linear-gradient(180deg, #ffe499 0%, #ffce57 38%, #ffb934 100%); -webkit-tap-highlight-color: transparent; user-select: none; transition: filter 0.15s, transform 0.15s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), background-color 0.15s; font-family: var(--text, 'Nunito Variable', ui-rounded, 'Avenir Next', sans-serif); font-variant-numeric: tabular-nums; line-height: 1.18; font-weight: 950; font-size: clamp(1.2rem, 2.45dvh, 1.52rem); display: inline-flex; align-items: center; justify-content: center; gap: 0.58em; letter-spacing: -0.02em; text-decoration: none; position: relative; min-height: clamp(56px, 7.45dvh, 74px); width: 100%; border-radius: 18px; box-shadow: inset 0 2px 1.5px #fff4bc, inset 0 -2px 2px #e9962366, 0 3px 1px #be7016, 0 5px 1px #935013, 0 9px 14px -5px #381e0673; text-shadow: 0 1px 1px #fff2ae85; text-align: center; } .ds-solo:focus-visible { outline: 3px solid #ffda7c; outline-offset: 4px; } @media (hover: hover) { .ds-solo:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.08); } } .ds-solo:not(:disabled):active { transform: translateY(3px); filter: brightness(0.98); } .ds-solo:disabled { cursor: default; filter: saturate(0.25) brightness(0.93); opacity: 0.72; } @media (prefers-reduced-motion: reduce) { .ds-solo { transition-duration: 0.01ms; } } .ds-solo svg { width: 1.08em; height: 1.08em; stroke-width: 2.5; flex-shrink: 0; pointer-events: none; fill: currentColor; } .ds-solo::before { content: \"\"; position: absolute; inset: 4px; border: 1px solid #99551138; border-radius: 14px; pointer-events: none; }"
+    },
+    {
+      "name": "Play with friends",
+      "kind": "button",
+      "refersTo": "menu-friends",
+      "description": "The ivory button opens shared rooms.",
+      "html": "<button type=\"button\" class=\"ds-friends\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 21a8 8 0 0 0-16 0\"></path><circle cx=\"10\" cy=\"8\" r=\"5\"></circle><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"></path></svg>Play with friends</button>",
+      "css": ".ds-friends { font: inherit; color: var(--ink, #192f26); cursor: pointer; touch-action: manipulation; border: 0; padding: 0.7em 1.15em 0.74em; background: linear-gradient(#fffdf1, #f6e8c9); -webkit-tap-highlight-color: transparent; user-select: none; transition: filter 0.15s, transform 0.15s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), background-color 0.15s; font-family: var(--text, 'Nunito Variable', ui-rounded, 'Avenir Next', sans-serif); font-variant-numeric: tabular-nums; line-height: 1.18; font-weight: 950; font-size: clamp(1.2rem, 2.45dvh, 1.52rem); display: inline-flex; align-items: center; justify-content: center; gap: 0.58em; letter-spacing: -0.02em; text-decoration: none; position: relative; min-height: clamp(56px, 7.45dvh, 74px); width: 100%; border-radius: 18px; box-shadow: inset 0 2px 1px white, inset 0 -2px 2px #efd2a48f, 0 3px 1px #cfb687, 0 5px 1px #947c54, 0 9px 14px -5px #29140180; text-shadow: 0 1px 1px #fff2ae85; text-align: center; } .ds-friends:focus-visible { outline: 3px solid #ffda7c; outline-offset: 4px; } @media (hover: hover) { .ds-friends:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.08); } } .ds-friends:not(:disabled):active { transform: translateY(3px); filter: brightness(0.98); } .ds-friends:disabled { cursor: default; filter: saturate(0.25) brightness(0.93); opacity: 0.72; } @media (prefers-reduced-motion: reduce) { .ds-friends { transition-duration: 0.01ms; } } .ds-friends svg { width: 1.24em; height: 1.24em; stroke-width: 2.5; flex-shrink: 0; pointer-events: none; fill: currentColor; } .ds-friends::before { content: \"\"; position: absolute; inset: 4px; border: 1px solid #99551138; border-radius: 14px; pointer-events: none; border-color: #6b542d30; }"
+    },
+    {
+      "name": "Rules link",
+      "kind": "nav",
+      "refersTo": "menu-rules",
+      "description": "Flank the rules link with fine gold lines on felt.",
+      "html": "<nav class=\"ds-rules-nav\" aria-label=\"Game modes\"><button type=\"button\" class=\"ds-rules\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"></path><path d=\"M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z\"></path></svg>How to play</button></nav>",
+      "css": ".ds-rules-nav { background: var(--deep, #042c24); text-align: center; } .ds-rules { font: inherit; color: var(--paper, #fff6e2); cursor: pointer; touch-action: manipulation; border: 0; padding: 0.55em 1em; background: none; -webkit-tap-highlight-color: transparent; user-select: none; transition: filter 0.15s, transform 0.15s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), background-color 0.15s; font-family: var(--text, 'Nunito Variable', ui-rounded, 'Avenir Next', sans-serif); font-variant-numeric: tabular-nums; line-height: 1.18; font-weight: 850; font-size: clamp(1.04rem, 2.15dvh, 1.25rem); display: inline-flex; align-items: center; justify-content: center; gap: 0.56em; letter-spacing: -0.015em; text-decoration: none; min-height: 44px; text-shadow: 0 2px 3px #042c22; margin-top: 3px; white-space: nowrap; text-align: center; } .ds-rules:focus-visible { outline: 3px solid #ffda7c; outline-offset: 4px; } @media (hover: hover) { .ds-rules:not(:disabled):hover { color: #ffe09a; } } .ds-rules:not(:disabled):active { transform: translateY(2px); } .ds-rules:disabled { cursor: default; } @media (prefers-reduced-motion: reduce) { .ds-rules { transition-duration: 0.01ms; } } .ds-rules svg { width: 1.2em; height: 1.2em; stroke-width: 2.25; flex-shrink: 0; pointer-events: none; color: #ffda8a; } .ds-rules::before { content: \"\"; display: block; width: 40px; height: 1px; background: linear-gradient(90deg, transparent, #d9ba71); margin-right: 5px; } .ds-rules::after { content: \"\"; display: block; width: 40px; height: 1px; background: linear-gradient(90deg, transparent, #d9ba71); margin-right: 0; transform: rotate(180deg); margin-left: 5px; }"
+    },
+    {
+      "name": "Sound control",
+      "kind": "button",
+      "refersTo": "utility",
+      "description": "Use a named action and an icon with a circular brass rim.",
+      "html": "<button type=\"button\" class=\"ds-sound\" aria-label=\"Mute sound\" title=\"Mute sound\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"></path><path d=\"M16 9a5 5 0 0 1 0 6\"></path><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"></path></svg></button>",
+      "css": ".ds-sound { font: inherit; color: #fff5da; cursor: pointer; touch-action: manipulation; border: 0; padding: 0; background: linear-gradient(160deg, #165c48 0%, #073527 85%); -webkit-tap-highlight-color: transparent; user-select: none; transition: filter 0.15s, transform 0.15s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), background-color 0.15s; font-family: var(--text, 'Nunito Variable', ui-rounded, 'Avenir Next', sans-serif); font-variant-numeric: tabular-nums; line-height: 1.45; font-weight: 650; font-size: 1rem; --size: 46px; flex: none; display: inline-grid; place-items: center; height: var(--size); width: var(--size); border-radius: 50%; box-shadow: inset 0 0 0 1.5px #dab579, inset 0 3px 4px #ffffff38, 0 3px 2px #011d19, 0 6px 12px #001c174d; } .ds-sound:focus-visible { outline: 3px solid #ffda7c; outline-offset: 4px; } @media (hover: hover) { .ds-sound:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.08); } } .ds-sound:not(:disabled):active { transform: translateY(3px); filter: brightness(0.98); } .ds-sound:disabled { cursor: default; } @media (prefers-reduced-motion: reduce) { .ds-sound { transition-duration: 0.01ms; } } .ds-sound svg { width: 49%; height: 49%; stroke-width: 2.25; flex-shrink: 0; pointer-events: none; }"
+    },
+    {
+      "name": "Copy link",
+      "kind": "button",
+      "refersTo": "button-copy",
+      "description": "Use a compact forest button beside a room code.",
+      "html": "<button type=\"button\" class=\"ds-copy\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"></rect><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"></path></svg>Copy link</button>",
+      "css": ".ds-copy { font: inherit; color: #fff7df; cursor: pointer; touch-action: manipulation; border: 0; padding: 8px 14px; background: var(--forest, #08392e); -webkit-tap-highlight-color: transparent; user-select: none; transition: filter 0.15s, transform 0.15s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), background-color 0.15s; font-family: var(--text, 'Nunito Variable', ui-rounded, 'Avenir Next', sans-serif); font-variant-numeric: tabular-nums; line-height: 1.18; font-weight: 900; font-size: 0.99rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.58em; letter-spacing: -0.015em; text-decoration: none; box-shadow: 0 2px 3px #01291e32; min-height: 42px; border-radius: 12px; min-width: 131px; text-align: center; } .ds-copy:focus-visible { outline: 3px solid #ffda7c; outline-offset: 4px; outline-color: #90601c; } @media (hover: hover) { .ds-copy:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.08); } } .ds-copy:not(:disabled):active { transform: translateY(2px); } .ds-copy:disabled { cursor: default; } @media (prefers-reduced-motion: reduce) { .ds-copy { transition-duration: 0.01ms; } } .ds-copy svg { width: 1.15em; height: 1.15em; stroke-width: 2.25; flex-shrink: 0; pointer-events: none; }"
+    },
+    {
+      "name": "Name field",
+      "kind": "input",
+      "refersTo": "name-field",
+      "description": "Keep a visible label above the player name.",
+      "html": "<label class=\"ds-name\">Your name<input required autocomplete=\"nickname\" placeholder=\"Enter your name\"></label>",
+      "css": ".ds-name { font-family: var(--text, 'Nunito Variable', ui-rounded, 'Avenir Next', sans-serif); font-variant-numeric: tabular-nums; line-height: 1.45; font-weight: 850; font-size: 1rem; color: var(--ink, #192f26); display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; } .ds-name input { font: inherit; min-height: 49px; min-width: 0; width: 100%; padding: 10px 14px; border: 1.5px solid #baaf90; border-radius: 12px; background: #fffdf6; font-size: 1.06rem; font-weight: 750; color: #193e2f; caret-color: #147050; box-sizing: border-box; } .ds-name input::placeholder { color: #687269; opacity: 1; } .ds-name input:focus { border-color: #367256; outline: 2px solid #36725646; outline-offset: 1px; }"
+    },
+    {
+      "name": "Rules navigation",
+      "kind": "nav",
+      "refersTo": "segments",
+      "description": "A pressed segment identifies the current lesson.",
+      "html": "<div class=\"ds-tabs\" role=\"group\" aria-label=\"How to play\"><button type=\"button\" class=\"ds-tab\" aria-pressed=\"true\">Your turn</button><button type=\"button\" class=\"ds-tab\" aria-pressed=\"false\">Scoring</button><button type=\"button\" class=\"ds-tab\" aria-pressed=\"false\">Winning</button></div>",
+      "css": ".ds-tabs { font-family: var(--text, 'Nunito Variable', ui-rounded, 'Avenir Next', sans-serif); font-variant-numeric: tabular-nums; line-height: 1.45; font-weight: 650; font-size: 1rem; color: var(--ink, #192f26); display: flex; align-items: stretch; gap: 3px; padding: 4px; background: #efe2c4; border-radius: 14px; } .ds-tab { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; border: 0; padding: 6px; background: none; -webkit-tap-highlight-color: transparent; user-select: none; transition: filter 0.15s, transform 0.15s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), background-color 0.15s; border-radius: 11px; min-height: 42px; flex: 1; font-size: 0.98rem; line-height: 1.16; font-weight: 850; } .ds-tab[aria-pressed=\"true\"] { background: var(--forest, #08392e); color: #fff7df; box-shadow: 0 2px 3px #01291e32; } .ds-tab:hover:not([aria-pressed=\"true\"]) { background: #fffae782; } .ds-tab:focus-visible { outline: 3px solid #ffda7c; outline-offset: 4px; outline-color: #90601c; } .ds-tab:active { transform: translateY(2px); } @media (prefers-reduced-motion: reduce) { .ds-tab { transition-duration: 0.01ms; } }"
+    },
+    {
+      "name": "Paper sheet",
+      "kind": "card",
+      "refersTo": "sheet",
+      "description": "Layer short prompts over the table on framed ivory paper.",
+      "html": "<section class=\"ds-sheet\" aria-label=\"Leave game?\"><header class=\"ds-sheet-heading\"><h2>Leave game?</h2><button type=\"button\" class=\"ds-close\" aria-label=\"Close\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg></button></header><p>This solo game will end.</p></section>",
+      "css": ".ds-sheet { font-family: var(--text, 'Nunito Variable', ui-rounded, 'Avenir Next', sans-serif); font-variant-numeric: tabular-nums; line-height: 1.45; font-weight: 650; font-size: 1rem; color: var(--ink, #192f26); --content-pad: clamp(22px, 3.8vmin, 34px); width: min(440px, calc(100vw - 32px)); border: 0; border-radius: 26px; background: linear-gradient(115deg, #fffbed, #fff4dc 96%); box-shadow: inset 0 0 0 2px #fff3cc, inset 0 0 0 6px #f7eac8, inset 0 0 0 7px #c09952, 0 5px 1px #be9c63, 0 13px 15px -6px #00241e9c, 0 32px 80px -15px #001914a6; margin: auto; overflow: visible; padding: var(--content-pad); overscroll-behavior: contain; box-sizing: border-box; max-width: 100%; } .ds-sheet-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; } .ds-sheet-heading h2 { margin: 0; font-family: var(--display, 'Calistoga', Georgia, serif); line-height: 1.12; font-weight: 400; text-wrap: balance; font-size: clamp(1.7rem, 2.1vw, 2rem); letter-spacing: -0.02em; flex: 1; } .ds-sheet p { text-wrap: pretty; color: #334537; margin-bottom: 16px; margin-top: 0; } .ds-close { font: inherit; color: var(--forest, #08392e); cursor: pointer; touch-action: manipulation; border: 0; padding: 0; background: #eadcbc; -webkit-tap-highlight-color: transparent; user-select: none; transition: filter 0.15s, transform 0.15s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), background-color 0.15s; font-family: var(--text, 'Nunito Variable', ui-rounded, 'Avenir Next', sans-serif); font-variant-numeric: tabular-nums; line-height: 1.45; font-weight: 650; font-size: 1rem; --size: 38px; flex: none; display: inline-grid; place-items: center; height: var(--size); width: var(--size); border-radius: 50%; box-shadow: none; margin-right: -4px; } .ds-close:focus-visible { outline: 3px solid #ffda7c; outline-offset: 4px; outline-color: #90601c; } @media (hover: hover) { .ds-close:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.08); } } .ds-close:not(:disabled):active { transform: translateY(3px); filter: brightness(0.98); } .ds-close:disabled { cursor: default; } @media (prefers-reduced-motion: reduce) { .ds-close { transition-duration: 0.01ms; } } .ds-close svg { width: 49%; height: 49%; stroke-width: 2.25; flex-shrink: 0; pointer-events: none; }"
+    },
+    {
+      "name": "Hand card",
+      "kind": "card",
+      "refersTo": "hand-card",
+      "description": "A three of hearts uses the printed deck coordinates. Focus lifts the card and outlines its face.",
+      "html": "<button type=\"button\" class=\"ds-hand\" aria-label=\"3 of hearts\" aria-pressed=\"false\"><svg class=\"ds-face\" viewBox=\"0 0 500 700\" aria-hidden=\"true\"><defs><linearGradient id=\"ds-stock\" gradientUnits=\"userSpaceOnUse\" x1=\"64\" y1=\"0\" x2=\"390\" y2=\"700\"><stop stop-color=\"#fffdf3\"/><stop offset=\".55\" stop-color=\"#fff9e9\"/><stop offset=\"1\" stop-color=\"#f4e5c7\"/></linearGradient></defs><rect width=\"500\" height=\"700\" fill=\"url(#ds-stock)\"/><rect x=\"11\" y=\"11\" width=\"478\" height=\"678\" rx=\"22\" stroke=\"#d9c29b\" fill=\"none\" stroke-width=\"2\"/><g fill=\"#c22027\"><text x=\"62\" y=\"103\" font-family=\"Georgia, Times New Roman, serif\" font-size=\"96\" font-weight=\"bold\" text-anchor=\"middle\">3</text><path d=\"M0 -24 C-18 -61 -55 -43 -49 -11 C-44 13 -16 28 0 49 C16 28 44 13 49 -11 C55 -43 18 -61 0 -24\" transform=\"translate(62 149) scale(0.62)\"/><g transform=\"translate(500 700) rotate(180)\"><text x=\"62\" y=\"103\" font-family=\"Georgia, Times New Roman, serif\" font-size=\"96\" font-weight=\"bold\" text-anchor=\"middle\">3</text><path d=\"M0 -24 C-18 -61 -55 -43 -49 -11 C-44 13 -16 28 0 49 C16 28 44 13 49 -11 C55 -43 18 -61 0 -24\" transform=\"translate(62 149) scale(0.62)\"/></g><path d=\"M0 -24 C-18 -61 -55 -43 -49 -11 C-44 13 -16 28 0 49 C16 28 44 13 49 -11 C55 -43 18 -61 0 -24\" transform=\"translate(250 147) scale(1.14)\"/><path d=\"M0 -24 C-18 -61 -55 -43 -49 -11 C-44 13 -16 28 0 49 C16 28 44 13 49 -11 C55 -43 18 -61 0 -24\" transform=\"translate(250 350) scale(1.14)\"/><path d=\"M0 -24 C-18 -61 -55 -43 -49 -11 C-44 13 -16 28 0 49 C16 28 44 13 49 -11 C55 -43 18 -61 0 -24\" transform=\"translate(250 553) scale(1.14) rotate(180)\"/></g></svg></button>",
+      "css": ".ds-hand { display: block; width: min(13.6dvh, 21vw, 140px); aspect-ratio: 5/7; padding: 0; background: none; border: 0; cursor: grab; --hand-nudge: clamp(10px, 1.55dvh, 16px); perspective: 1300px; } .ds-face { display: block; position: relative; width: 100%; height: 100%; border-radius: 7% / 5%; box-shadow: 0 0 0 0.7px #cdb693, -2px 2px 5px #3826074f, 0 9px 14px -4px #00130ec4; transform: rotateX(-5deg); transition: transform 0.24s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow 0.24s; } @media (hover: hover) { .ds-hand[aria-pressed=\"false\"]:hover:not(:focus-visible) .ds-face { transform: translateY(calc(-0.52 * var(--hand-nudge))) rotateX(0); box-shadow: 0 0 0 1px #ffdb86, 0 10px 15px -2px #00130eb0; } } .ds-hand:focus-visible { outline: 0; } .ds-hand:focus-visible .ds-face, .ds-hand[aria-pressed=\"true\"] .ds-face { transform: translateY(calc(-1 * var(--hand-nudge))) rotateX(0) scale(1.035); box-shadow: 0 0 0 3px #ffcf61, 0 13px 15px -2px #00130eb0; } .ds-hand:active { cursor: grabbing; } .ds-hand:active .ds-face { transform: scale(1.06); box-shadow: 0 20px 20px -2px #00130ea6; } @media (prefers-reduced-motion: reduce) { .ds-face { transition-duration: 0.01ms; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "A jazz club card table",
+    "overview": "The title takes its sweeping curves and cream lettering from a midcentury jazz poster. The lion king and fox queen share their ink and warm paper tones with the nine player portraits.\n\nPlay takes place on one continuous stretch of felt. A highlight along the edge of a button invites a press. A lifted card shows which rank the player has picked. Both stacks keep their point values close to the cards.",
+    "keyCharacteristics": [
+      "Emerald felt, ivory stock, garnet backs and brass trim.",
+      "Hand-lettered title, rounded controls and tabular scores.",
+      "Animal illustrations framed by crisp, readable card indices."
+    ],
+    "rules": [
+      {
+        "name": "The score rule",
+        "body": "Print the point value beside its stack even when color already distinguishes a free play from a penalty.",
+        "section": "colors"
+      },
+      {
+        "name": "The index rule",
+        "body": "Draw ranks and suit marks from the card data. Keep the corner indices readable when the hand overlaps.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do use the same printed faces for the opening fan, the hand and cards in flight.",
+      "Do give keyboard and touch players the same score preview as pointer users.",
+      "Do keep opponents’ cards face down until played."
+    ],
+    "donts": [
+      "Don't use suit color to imply a scoring advantage.",
+      "Don't cover a rank or the confirmation total with artwork.",
+      "Don't make dragging the only way to play a card."
+    ]
+  }
+}
