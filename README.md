@@ -1,0 +1,85 @@
+# Two Stacks
+
+A browser card game for two to six players. Pick a name, play one card on each stack and finish closest to zero. Play solo against one to five computer opponents or share a room with friends. Players need no accounts.
+
+## Play locally
+
+Use Node.js 22.13 or newer and npm. From this folder, run the following once to install, build and start the game.
+
+```sh
+npm ci --include=dev --include=optional
+npm run play
+```
+
+Open the address printed by the server, usually [127.0.0.1:8787](http://127.0.0.1:8787/). The launcher sets up a local database automatically. On later visits, `npm start` reuses the last build. Use `npm run play` after source changes. Stop the server with Ctrl+C.
+
+- **Play solo** lets you choose a portrait, name, number of opponents and Relaxed or Clever play.
+- **Play with friends** opens a room. Select **Copy link** and send it to the other players. The invitation opens the right room. Friends can also use **Join with code** and the six characters shown in the lobby. Names are unique within each room, ignoring case. The host can add computer players, then choose **Start game**.
+- **How to play** includes a scoring calculator. Change the two ranks to try different plays.
+
+A loopback link works on the host computer only. To try two players there, open the link in a private window or another browser. Each player needs a separate tab session.
+
+### Play on the same Wi-Fi
+
+On a trusted private network, stop the local server and run the LAN launcher on one computer.
+
+```sh
+npm run play:lan
+```
+
+Open the **network address printed by the launcher** on the host computer before creating the room. This makes the invitation work on other devices on that network. Keep the computer awake and the server running. If clipboard access is unavailable, the lobby shows a selectable link. If the network blocks connections between devices, use another network or a hosted game.
+
+The launcher listens on a private IPv4 address on port 8788. Set `TABLE_HOST` to choose another detected local address if several are available. This mode uses plain HTTP and is intended for a trusted LAN. For internet play, publish the server-backed project over HTTPS.
+
+## Playing a round
+
+1. Shuffle a standard 52-card deck without jokers. Deal six private cards to each seat. Two face-up cards start the stacks and the rest form a face-down draw pile in the middle.
+2. The first deal has a random starter. On a rematch the player with the most negative score from the previous round starts. Tied starters are chosen at random. Each round starts at zero and the room tracks wins.
+3. On your turn you may select **Draw 2** once. Drawing is final. Choose any two cards from your hand, including either or both new cards, and put one on each stack.
+4. Drag a card onto a stack, tap a card and a stack in either order, or tap two cards to place them left to right. Check the cost before committing. You can tap a staged card to take it back, swap stacks or undo the selection. **Play cards** commits both placements together.
+5. The first empty hand locks the deck. Players with cards keep playing until all hands are empty. If the stock runs out, keep the visible top of each stack and shuffle the buried cards into a new draw pile.
+6. The score closest to zero wins. If leaders tie, only those players receive two new cards each. The first of them to have emptied their hand leads. Play one card per turn on either stack, without drawing. Keep the scores and repeat for tied leaders until one wins.
+
+### Scoring
+
+Each rank strictly between the two cards on the shortest path costs one point. Suits and colors have no effect. Ace sits between king and two. The two stack costs add together.
+
+| Play | Ranks skipped | Score |
+| --- | --- | ---: |
+| 3 on 3, 4 on 3 or A on K | None | 0 |
+| 5 on 3 or 3 on 5 | 4 | −1 |
+| 2 on Q | K and A | −2 |
+
+### Rooms and reconnecting
+
+- Refresh the same tab to resume a seat. The tab keeps its private seat key in session storage. The invitation contains only the room code. The name, portrait and sound setting are saved in that browser.
+- An absent player appears away after about 30 seconds. After about a minute, a computer can cover their turns while others are connected. An active guest can take over as host. Reconnecting with the original tab reclaims control of the hand.
+- Choosing **Leave game** gives up that seat. In a running multiplayer game, a computer takes over if other players remain. The host can return to the lobby between rounds to change the lineup.
+- Open **Turn history** to see scores and up to 50 recent events. Unused rooms expire after 24 hours. An explicit departure by the last human closes a room.
+
+## Codex Pages hosting
+
+This project uses the Sites Vinext starter, a Cloudflare Worker and D1. Both play modes use the server. Keep the client, Worker and database binding together.
+
+1. When you want to go live, ask Codex to publish this checkout through **Sites** with **public access** so signed-out visitors can play. Registration supplies the `project_id` for [the hosting manifest](.openai/hosting.json). It is intentionally absent from a local-only checkout.
+2. Preserve the `DB` D1 binding and omit the `static` field. The Sites build runs the project build and packages `dist/server/index.js`, `dist/client/` and `dist/.openai/`. The schema and migration are tracked under [db](db/) and [drizzle](drizzle/). Sites provisions the hosted database and applies migrations during publication. Local rooms stay local.
+3. Open the published HTTPS address, create a new room and check the link in a signed-out browser. Anyone with the room link or code can request a seat in an open lobby. A private hosting audience requires visitors to sign in before they reach the game.
+
+No external account service, API key or separate multiplayer server is needed. The anonymous guest model is intended for small groups of friends.
+
+## Development and verification
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Apply local migrations and start hot reload, normally on port 5173 |
+| `npm run check` | Run TypeScript, unit and simulation tests, then build for hosting |
+| `npm test` | Check the game, rooms and LAN address selection |
+| `npm run test:e2e` | Build and run Playwright against a local Worker on port 8798 |
+| `npm run db:generate` | Generate a new migration after editing the schema |
+| `npm run db:local` | Apply pending migrations to the local database |
+
+Browser tests use installed Chrome when available. Run `npx playwright install chromium` if needed. Install Firefox and WebKit with `npx playwright install firefox webkit` and set `TABLE_BROWSER` to `firefox` or `webkit` to test those engines. Set `TABLE_TEST_URL` to a running local game to skip the test server. Browser tests create temporary rooms, so use a local test instance.
+
+The [rules](game/rules.ts) and [computer players](game/bot.ts) are independent of rendering. The [table endpoint](app/api/table/route.ts) validates each command, checks the seat and the room revision, and returns only the caller's hand and public table state. [Versioned database writes](db/store.ts) prevent two concurrent moves from both applying. Clients poll for changes and advance due computer turns through the server.
+
+The [opening scene](components/fan-scene.ts) uses Three.js with a canvas fallback. Cards animate from their positions on the table and honor reduced-motion preferences. See [the artwork and generation prompts](ART.md) and [the design system](DESIGN.md) for the visual sources.
