@@ -1,0 +1,505 @@
+/* More seats share the far rail before any private cards get smaller. */
+@media (max-width: 980px) {
+  .at-table {
+    --opponent-gap: 2vw;
+    --pile-w: min(15.4dvh, 23vw, 144px);
+    --card-w: min(13.5dvh, 20vw, 132px);
+  }
+  .opponents[data-count="5"] .seat-details b span {
+    display: none;
+  }
+  .opponents[data-count="5"] .opponent,
+  .opponents[data-count="4"] .opponent {
+    flex-basis: 144px;
+  }
+  .opponents[data-count="5"] .seat-name small,
+  .opponents[data-count="4"] .seat-name small {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  .at-table {
+    --opponent-gap: 1.75vw;
+    --pile-w: min(24vw, 15dvh);
+    --card-w: min(22vw, 14dvh);
+    --hand-nudge: 15px;
+    --rail: 20px;
+  }
+  .at-table::after {
+    inset: 7px;
+    border-radius: 20px;
+  }
+  .round-title {
+    gap: 10px;
+    font-size: 1.02rem;
+    line-height: 1.25;
+  }
+  .round-title small {
+    display: block;
+    margin-left: 0;
+  }
+  .game-header .utility {
+    gap: 8px;
+  }
+  .game-header .icon-button,
+  .actions .icon-button {
+    --size: 39px;
+  }
+  .game-header .fullscreen {
+    display: none;
+  }
+  .board {
+    grid-template-rows: 23% 30% 12.5% 23% 11.5%;
+  }
+  .opponent {
+    gap: 7px;
+    flex-basis: 160px;
+  }
+  .opponents:not([data-count="1"], [data-count="2"]) .opponent-id {
+    flex-direction: column;
+    gap: 6px;
+    justify-content: center;
+    text-align: center;
+  }
+  .opponents:not([data-count="1"], [data-count="2"]) .seat-name {
+    justify-content: center;
+  }
+  .opponents:not([data-count="1"], [data-count="2"]) .seat-name small {
+    display: none;
+  }
+  .opponents:not([data-count="1"], [data-count="2"]) .opponent-info {
+    max-width: 100%;
+    line-height: 1.3;
+  }
+  .opponents:not([data-count="1"], [data-count="2"]) .hidden-hand {
+    height: clamp(23px, 3.8dvh, 41px);
+  }
+  .opponents:not([data-count="1"], [data-count="2"])
+    .hidden-hand
+    > span:not(.out-label) {
+    transform: translateX(-50%)
+      translate(calc(var(--pos) * 25%), calc(var(--arc) * 1.3%))
+      rotate(calc(var(--pos) * 5.5deg));
+  }
+  .opponents:not([data-count="1"], [data-count="2"]) .seat-details {
+    gap: 7px;
+    justify-content: center;
+    font-size: 0.88rem;
+  }
+  .opponents:not([data-count="1"], [data-count="2"]) .seat-name strong {
+    font-size: 0.95rem;
+  }
+  .opponent .avatar {
+    width: clamp(32px, 5.3dvh, 46px);
+  }
+  .opponents[data-count="5"] .seat-details b span {
+    display: none;
+  }
+  .opponents[data-count="5"] .out-label {
+    font-size: 0.82rem;
+  }
+  .opponents[data-count="5"] .out-label svg {
+    display: none;
+  }
+  .piles {
+    gap: clamp(18px, 7vw, 46px);
+  }
+  .pile {
+    gap: 16px;
+  }
+  .pile-label {
+    font-size: 0.95rem;
+    gap: 3px;
+  }
+  .turn-info {
+    gap: 5px;
+  }
+  .turn-info span {
+    font-size: 0.96rem;
+    line-height: 1.22;
+  }
+  .on-rank {
+    display: none;
+  }
+  .stock-count {
+    min-width: 40%;
+    font-size: 1.28rem;
+  }
+  .hand {
+    --spacing: min(
+      calc((100vw - var(--card-w) - 62px) / var(--gaps)),
+      calc(var(--card-w) * 0.72)
+    );
+  }
+  .my-row {
+    padding-top: 2px;
+    gap: 8px;
+  }
+  .self {
+    gap: 10px;
+  }
+  .self > .avatar {
+    width: 37px;
+  }
+  .self strong {
+    font-size: 0.96rem;
+  }
+  .self span:not(.avatar) {
+    font-size: 0.87rem;
+  }
+  .my-turn .self .avatar,
+  .active .avatar {
+    outline-width: 2px;
+    outline-offset: 2px;
+  }
+  .actions {
+    gap: 10px;
+  }
+  .commit {
+    font-size: 1.04rem;
+    min-width: 120px;
+    padding: 0.7em 0.86em;
+    min-height: 44px;
+    border-radius: 13px;
+    gap: 6px;
+  }
+  .commit span {
+    padding-left: 6px;
+  }
+  .notice {
+    max-width: min(400px, 90vw);
+    width: max-content;
+    top: calc(var(--pad-t) + 52px);
+    font-size: 0.93rem;
+  }
+}
+@media (max-width: 480px) {
+  .at-table {
+    --rail: 16px;
+    --card-w: min(24.5vw, 14.4dvh);
+    --pile-w: min(24.7vw, 14.8dvh);
+  }
+  .opponents[data-count="4"] .seat-details b span {
+    display: none;
+  }
+  .piles {
+    gap: 6.5vw;
+  }
+  .board {
+    grid-template-rows: 22% 30% 12% 24% 12%;
+  }
+  .turn-info {
+    gap: 4px;
+  }
+  .my-row:has(.actions .icon-button) .self > .avatar {
+    display: none;
+  }
+  .actions {
+    gap: 8px;
+  }
+  .actions .icon-button {
+    --size: 38px;
+  }
+  .check-mark {
+    width: 22px;
+    height: 22px;
+    right: -5px;
+    top: -6px;
+  }
+  .fresh {
+    left: 0;
+    top: -13px;
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 360px) {
+  .at-table {
+    --rail: 13px;
+  }
+  .hand {
+    --spacing: min(
+      calc((100vw - var(--card-w) - 46px) / var(--gaps)),
+      calc(var(--card-w) * 0.72)
+    );
+  }
+  .game-header .icon-button,
+  .actions .icon-button {
+    --size: 35px;
+  }
+  .actions {
+    gap: 7px;
+  }
+  .commit {
+    min-width: 105px;
+    font-size: 0.97rem;
+  }
+  .turn-info span {
+    font-size: 0.9rem;
+  }
+  .opponent .avatar {
+    width: 31px;
+  }
+  .out-label {
+    font-size: 0.8rem;
+  }
+  .small-button {
+    font-size: 0.9rem;
+  }
+}
+@media (max-height: 700px) and (min-width: 741px) {
+  .at-table {
+    --rail: 15px;
+    --pile-w: min(14.5dvh, 136px);
+    --card-w: min(12.9dvh, 120px);
+  }
+  .game-header .icon-button,
+  .actions .icon-button {
+    --size: 38px;
+  }
+  .opponent {
+    gap: 4px;
+  }
+  .hidden-hand {
+    height: 33px;
+  }
+  .seat-details {
+    font-size: 0.85rem;
+  }
+  .turn-info {
+    gap: 2px;
+  }
+}
+@media (max-height: 700px) and (max-width: 740px) and (max-aspect-ratio: 6/5) {
+  .at-table {
+    min-height: 535px;
+    --pile-w: min(23.5vw, 13.3dvh);
+    --card-w: min(23vw, 12.9dvh);
+    --hand-nudge: 10px;
+  }
+  .opponents .opponent .hidden-hand {
+    height: 26px;
+  }
+  .opponents .opponent {
+    gap: 4px;
+  }
+  .opponents:not([data-count="1"], [data-count="2"]) .opponent-id {
+    gap: 4px;
+  }
+  .opponent .avatar {
+    width: 32px;
+  }
+  .pile {
+    gap: 11px;
+  }
+  .pile-label {
+    font-size: 0.9rem;
+    height: 23px;
+  }
+  .turn-info {
+    gap: 2px;
+    transform: translateY(-0.5dvh);
+  }
+  .turn-info strong {
+    font-size: 1.18rem;
+  }
+  .turn-info span {
+    font-size: 0.9rem;
+  }
+  .board {
+    grid-template-rows: 23% 29% 12.5% 23.5% 12%;
+  }
+  .fresh {
+    display: none;
+  }
+}
+@media (max-height: 610px) and (max-width: 740px) and (max-aspect-ratio: 6/5) {
+  .opponents:not([data-count="1"], [data-count="2"]) .hidden-hand {
+    height: 2px;
+  }
+  .opponents:not([data-count="1"], [data-count="2"]) .hidden-hand > span {
+    display: none;
+  }
+  .board {
+    grid-template-rows: 20% 31% 13% 23.5% 12.5%;
+  }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 6/5) {
+  .at-table {
+    --rail: 12px;
+    --pile-w: min(19dvh, 12.5vw);
+    --card-w: min(19dvh, 11.3vw);
+    height: 100dvh;
+    min-height: 340px;
+    padding-inline: max(14px, env(safe-area-inset-left))
+      max(14px, env(safe-area-inset-right));
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .at-table::after {
+    inset: 5px;
+    border-radius: 18px;
+  }
+  .game-header {
+    display: contents;
+  }
+  .round-title,
+  .game-header .utility {
+    position: absolute;
+    top: 14px;
+    z-index: 3;
+  }
+  .round-title {
+    left: var(--pad-l);
+    gap: 8px;
+    font-size: 0.93rem;
+  }
+  .round-title small {
+    margin-left: 0;
+    display: block;
+    font-size: 0.76rem;
+  }
+  .game-header .utility {
+    right: var(--pad-r);
+    gap: 6px;
+  }
+  .game-header .fullscreen {
+    display: none;
+  }
+  .game-header .icon-button,
+  .actions .icon-button {
+    --size: 33px;
+  }
+  .board {
+    grid-row: 1/3;
+    grid-template-columns: 52% 48%;
+    grid-template-rows: 24% 53% 23%;
+    align-items: center;
+  }
+  .opponents {
+    grid-row: 1;
+    grid-column: 1/3;
+    align-self: start;
+    max-width: calc(100% - 256px);
+    gap: 9px;
+  }
+  .opponent {
+    flex-basis: 120px;
+  }
+  .opponents .opponent .opponent-id {
+    flex-direction: column;
+    gap: 3px;
+    text-align: center;
+  }
+  .opponents .opponent .opponent-info {
+    line-height: 1.15;
+    max-width: 100%;
+  }
+  .opponent .avatar {
+    width: 28px;
+  }
+  .opponent .seat-name {
+    justify-content: center;
+  }
+  .opponents .opponent .seat-name strong {
+    font-size: 0.88rem;
+  }
+  .opponent .seat-name small,
+  .opponent .seat-details b span,
+  .hidden-hand > span:not(.out-label),
+  .out-label {
+    display: none;
+  }
+  .opponents .opponent .hidden-hand {
+    width: 2px;
+    height: 1px;
+  }
+  .opponents .opponent .seat-details {
+    justify-content: center;
+    gap: 7px;
+    font-size: 0.81rem;
+  }
+  .piles {
+    grid-row: 2;
+    grid-column: 1;
+    gap: 2.6vw;
+  }
+  .pile {
+    gap: 10px;
+  }
+  .pile-label {
+    font-size: 0.9rem;
+    height: 22px;
+  }
+  .stock-count {
+    font-size: 1rem;
+  }
+  .on-rank {
+    display: none;
+  }
+  .turn-info {
+    grid-row: 3;
+    grid-column: 1;
+    gap: 3px;
+    align-self: center;
+  }
+  .turn-info strong {
+    font-size: 1.22rem;
+  }
+  .turn-info span {
+    font-size: 0.88rem;
+  }
+  .hand-area {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .hand {
+    --spacing: min(
+      calc((44vw - var(--card-w) - 10px) / var(--gaps)),
+      calc(var(--card-w) * 0.72)
+    );
+  }
+  .my-row {
+    grid-row: 3;
+    grid-column: 2;
+    gap: 6px;
+    padding: 0 6px;
+  }
+  .my-row .self > .avatar {
+    display: none;
+  }
+  .actions {
+    gap: 7px;
+  }
+  .commit {
+    min-height: 38px;
+    min-width: 95px;
+    font-size: 0.96rem;
+    padding: 8px 11px;
+  }
+  .self > div strong,
+  .self span:not(.avatar) {
+    font-size: 0.86rem;
+  }
+  .notice {
+    top: 14px;
+  }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 6/5) and (max-width: 690px) {
+  .at-table {
+    --card-w: min(19dvh, 10vw);
+  }
+  .round-title > div {
+    display: none;
+  }
+  .opponents {
+    max-width: calc(100% - 178px);
+  }
+  .turn-info span {
+    font-size: 0.83rem;
+  }
+  .my-row:has(.actions .icon-button) .self strong {
+    display: none;
+  }
+  .my-row:has(.actions .icon-button) .self span:not(.avatar) {
+    white-space: normal;
+  }
+}
