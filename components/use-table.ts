@@ -13,7 +13,13 @@ type Access = { code: string; key: string };
 type Start = Profile &
   (
     | { mode: "join"; code: string }
-    | { mode: "solo" | "friends"; bots: number; difficulty: Difficulty }
+    | {
+        mode: "solo" | "friends";
+        bots: number;
+        difficulty: Difficulty;
+        roundLimit: number;
+        fillBots: boolean;
+      }
   );
 
 export function getPreference(name: string) {
@@ -255,6 +261,8 @@ export function useTable() {
               bots: options.bots,
               mode: options.mode,
               difficulty: options.difficulty,
+              roundLimit: options.roundLimit,
+              fillBots: options.fillBots,
             },
       );
       if (!view) throw new RequestFailure("retry", "Please reopen the table.");

@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-TypeScript with a small server, prepared for Codex Pages and run locally. The implementation uses React and the Sites Vinext starter, with a Worker and a D1 database for shared rooms.
+TypeScript with a small server for Codex Pages and local play. The implementation uses React and the Sites Vinext starter, with a Worker and a D1 database for shared rooms.
 
 ## Users
 
@@ -20,7 +20,7 @@ Play the original two-stack game from the first deal through the last tie-break.
 
 ## Operating context
 
-Open on a 3D card table offering Play solo, Play with friends and How to play. An invite takes its recipient straight to that room. The requested handoff is a working local project ready to host. There is no request for a public deployment.
+Open on a 3D card table offering Play solo, Play with friends and How to play. A public link lets friends reach the game without signing in. An invite takes its recipient straight to that room. The host can add computer players individually or fill the remaining seats with bots at the deal.
 
 ## Rules and constraints
 
@@ -29,6 +29,7 @@ Open on a 3D card table offering Play solo, Play with friends and How to play. A
 - Suits do not affect scoring. Count intervening ranks along the shorter arc of the rank circle with the ace between king and two. The score for 3 on 5 is −1. Fewest penalties wins.
 - Lock the draw pile at the first empty hand. Finish all hands. If the draw pile runs out, keep the visible stack tops and shuffle the remaining played cards.
 - Only tied leaders draw two each for a tie-break. The earliest finisher among them starts. Play one card on either stack per turn until empty and repeat for tied leaders if necessary.
+- A match defaults to four rounds. Show the winner of each round and a running win count for each player. Only round wins determine first place. Offer another full round for everyone or a shared draw if first place is tied.
 
 ## Product principles
 

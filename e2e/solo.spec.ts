@@ -46,6 +46,7 @@ test("animated solo game handles drag, undo, once-only draw, refresh, swap, end 
   const log = watch(page);
   await page.goto("/");
   await button(page, "Play solo").click();
+  await expect(page.getByLabel("Rounds per match")).toHaveValue("4");
   await button(page, "Choose a portrait").click();
   await button(page, "Fox").click();
   await page.getByLabel("Your name").fill("Maria");
@@ -103,8 +104,9 @@ test("animated solo game handles drag, undo, once-only draw, refresh, swap, end 
     expect(++moves).toBeLessThan(20);
   }
   await expect(page.locator(".standings li")).toHaveCount(2);
-  await button(page, "Play again").click();
-  await expect(page.locator(".round-title")).toContainText("Round 2");
+  await button(page, "Next round").click();
+  await expect(page.locator(".round-long")).toHaveText("Round 2 of 4");
+  await expect(page.locator(".score-pad .win-mark")).toHaveCount(1);
   await expect(hand(page)).toHaveCount(6);
   await quit(page);
   expect(log.errors).toEqual([]);

@@ -11,8 +11,11 @@ import {
 import {
   ANIMALS,
   cleanName,
+  DEFAULT_ROUNDS,
+  MAX_ROUNDS,
   NAME_LIMIT,
   normalizeCode,
+  type Action,
   type Profile,
   type TableView,
 } from "@/game/protocol";
@@ -50,6 +53,76 @@ function initialProfile(): Profile {
   return { avatar, name: defaults[avatar] };
 }
 
+function MatchSettings({
+  roundLimit,
+  fillBots,
+  changeRounds,
+  changeFill,
+  disabled,
+  openSeats,
+}: {
+  roundLimit: number;
+  fillBots?: boolean;
+  changeRounds?: (rounds: number) => void;
+  changeFill?: (enabled: boolean) => void;
+  disabled?: boolean;
+  openSeats?: number;
+}) {
+  const fillNote =
+    openSeats === undefined
+      ? "Friends can join until the host deals."
+      : openSeats === 0
+        ? "Every seat is taken."
+        : openSeats +
+          (openSeats === 1 ? " bot" : " bots") +
+          " will join at the deal.";
+  if (!changeRounds)
+    return (
+      <p className="guest-settings" role="status">
+        {roundLimit} {roundLimit === 1 ? "round" : "rounds"}
+        {fillBots && !!openSeats && " · " + fillNote}
+      </p>
+    );
+  return (
+    <div className="match-settings">
+      <label className="setting-row">
+        Rounds per match
+        <span className="round-control">
+          <select
+            value={roundLimit}
+            aria-label="Rounds per match"
+            disabled={disabled}
+            onChange={(e) => changeRounds(Number(e.currentTarget.value))}
+          >
+            {Array.from({ length: MAX_ROUNDS }, (_, i) => (
+              <option key={i} value={i + 1}>
+                {i + 1} {i === 0 ? "round" : "rounds"}
+              </option>
+            ))}
+          </select>
+          <ChevronDown />
+        </span>
+      </label>
+      {changeFill && (
+        <label className="fill-seats">
+          <span>
+            Fill empty seats with bots
+            {fillBots && <small>{fillNote}</small>}
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-label="Fill empty seats with bots"
+            checked={fillBots}
+            disabled={disabled}
+            onChange={(e) => changeFill(e.currentTarget.checked)}
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+
 export function Setup({
   client,
   initial,
@@ -62,6 +135,8 @@ export function Setup({
   const [mode, setMode] = useState(initial);
   const [profile, setProfile] = useState(initialProfile);
   const [bots, setBots] = useState(1);
+  const [roundLimit, setRounds] = useState(DEFAULT_ROUNDS);
+  const [fillBots, setFillBots] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>("relaxed");
   const [code, setCode] = useState(client.invite);
   const [choosing, setChoosing] = useState(false);
@@ -82,7 +157,14 @@ export function Setup({
     void client.enter(
       join
         ? { ...start, mode: "join", code }
-        : { ...start, mode, bots: solo ? bots : 0, difficulty },
+        : {
+            ...start,
+            mode,
+            bots: solo ? bots : 0,
+            difficulty,
+            roundLimit,
+            fillBots,
+          },
     );
   }
   return (
@@ -234,10 +316,16 @@ export function Setup({
             </label>
           )
         ) : (
-          <p>
-            Share a link with up to five friends. You can also add computer
-            players before you deal.
-          </p>
+          <p>Share a room link with up to five friends.</p>
+        )}
+        {!join && (
+          <MatchSettings
+            roundLimit={roundLimit}
+            changeRounds={setRounds}
+            fillBots={fillBots}
+            changeFill={solo ? undefined : setFillBots}
+            disabled={client.busy}
+          />
         )}
         <Message error={localError || client.error} />
         <button className="primary" type="submit" disabled={client.busy}>
@@ -254,6 +342,8 @@ export function Setup({
   );
 }
 
+type SettingAction = Extract<Action, { type: "setRounds" | "setFillBots" }>;
+
 export function Lobby({
   client,
   table,
@@ -267,7 +357,21 @@ export function Lobby({
   const [kick, setKick] = useState<{ seat: number; revision: number } | null>(
     null,
   );
-  const canStart = table.seats.length >= 2;
+  const [saving, setSaving] = useState<SettingAction | null>(null);
+  const roundLimit =
+    saving?.type === "setRounds" ? saving.roundLimit : table.roundLimit;
+  const fillBots =
+    saving?.type === "setFillBots" ? saving.enabled : table.fillBots;
+  const canStart = table.seats.length >= 2 || fillBots;
+  const busy = client.busy || client.offline || !!saving;
+  async function updateSetting(action: SettingAction) {
+    setSaving(action);
+    try {
+      await client.act(action);
+    } finally {
+      setSaving(null);
+    }
+  }
   // A concurrent departure can move everyone up a seat. Never let a stale
   // confirmation remove the person who just moved into that position.
   const target =
@@ -285,6 +389,24 @@ export function Lobby({
           </span>
         </div>
         <Invite code={table.code} />
+        <MatchSettings
+          roundLimit={roundLimit}
+          fillBots={fillBots}
+          openSeats={MAX_PLAYERS - table.seats.length}
+          disabled={busy}
+          changeRounds={
+            hosting
+              ? (roundLimit) =>
+                  void updateSetting({ type: "setRounds", roundLimit })
+              : undefined
+          }
+          changeFill={
+            hosting
+              ? (enabled) =>
+                  void updateSetting({ type: "setFillBots", enabled })
+              : undefined
+          }
+        />
         <ul className="lobby-players" aria-label="Players" aria-live="polite">
           {table.seats.map((s, i) => (
             <li key={s.name}>
@@ -331,7 +453,7 @@ export function Lobby({
         {hosting ? (
           <button
             className="primary"
-            disabled={!canStart || client.busy}
+            disabled={!canStart || busy}
             onClick={() => void client.act({ type: "deal" })}
           >
             {!canStart ? "Waiting for players…" : "Start game"}

@@ -26,22 +26,30 @@ async function openPlayer(
   return watch(page);
 }
 
-// Find a sequence of legal plays ending in a tie for this actual shuffled deal.
+// Find legal plays reaching a desired win, loss or tie for this shuffled deal.
 // This uses the two separate test browsers' hands, never the room's stock.
-function tieRoute(
+function playRoute(
   a: Card[],
   b: Card[],
   tops: Pair<Card>,
+  outcome = 0,
   difference = 0,
 ): Pair<Card>[] | null {
-  if (!a.length && !b.length) return difference === 0 ? [] : null;
-  if (!a.length) return tieRoute(b, a, tops, -difference);
+  if (!a.length && !b.length)
+    return Math.sign(difference) === outcome ? [] : null;
+  if (!a.length) return playRoute(b, a, tops, -outcome, -difference);
   for (const left of a)
     for (const right of a) {
       if (left === right) continue;
       const points = score(tops[0], left) + score(tops[1], right);
       const rest = a.filter((c) => c !== left && c !== right);
-      const remaining = tieRoute(b, rest, [left, right], -difference - points);
+      const remaining = playRoute(
+        b,
+        rest,
+        [left, right],
+        -outcome,
+        -difference - points,
+      );
       if (remaining) return [[left, right], ...remaining];
     }
   return null;
@@ -98,7 +106,7 @@ test("a copied invite, private hands, a real tie-break, guest refresh and host h
     ).toEqual(hidden);
     const start = host.view().game!;
     const leader = start.turn;
-    let path = tieRoute(
+    let path = playRoute(
       players[leader].view().game!.hand,
       players[1 - leader].view().game!.hand,
       start.tops,
@@ -107,7 +115,7 @@ test("a copied invite, private hands, a real tie-break, guest refresh and host h
       const first = players[leader];
       await first.page.locator(".stock").click();
       await expect(hand(first.page)).toHaveCount(8);
-      path = tieRoute(
+      path = playRoute(
         first.view().game!.hand,
         players[1 - leader].view().game!.hand,
         start.tops,
@@ -139,6 +147,7 @@ test("a copied invite, private hands, a real tie-break, guest refresh and host h
       await expect(p.page.locator(".result")).toContainText("Tie-break");
     expect(host.view().game!.winner).toBe(guest.view().game!.winner);
     await button(host.page, "Back to lobby").click();
+    await button(host.page, "End match").click();
     await expect(guest.page.locator(".lobby")).toBeVisible();
     await quit(host.page);
     await expect(guest.page.locator(".seat-role").first()).toHaveText("Host");
@@ -251,6 +260,171 @@ test("manual invite, concurrent departure and reconnect preserve the right guest
     await expect.poll(() => guest.view().seats[0].bot).toBe(true);
     await quit(guest.page);
     expect([host, departing, guest].flatMap((p) => p.errors)).toEqual([]);
+  } finally {
+    await Promise.all(contexts.map((c) => c.close()));
+  }
+});
+
+async function winRound(players: Player[], round: number, winner: number) {
+  for (const p of players) {
+    await expect.poll(() => p.view()?.round).toBe(round);
+    await expect(hand(p.page)).toHaveCount(6);
+  }
+  const start = players[0].view().game!;
+  const first = players[start.turn],
+    second = players[1 - start.turn];
+  const route = () =>
+    playRoute(
+      first.view().game!.hand,
+      second.view().game!.hand,
+      start.tops,
+      start.turn === winner ? 1 : -1,
+    );
+  let plays = route();
+  if (!plays) {
+    await first.page.locator(".stock").click();
+    await expect(hand(first.page)).toHaveCount(8);
+    await expect.poll(() => first.view().game?.hand.length).toBe(8);
+    plays = route();
+  }
+  expect(plays).not.toBeNull();
+  let game = start;
+  for (const pair of plays!)
+    game = (await playTurn(players[game.turn].page, pair)).game!;
+  expect(game.phase).toBe("finished");
+  expect(game.winner).toBe(winner);
+  for (const p of players) {
+    await expect(p.page.locator(".result")).toBeVisible();
+    await expect.poll(() => p.view().results.at(-1)).toEqual({ round, winner });
+  }
+}
+
+test("a shared two-round match offers an extra deal at one win each and resets after the final", async ({
+  browser,
+  baseURL,
+}) => {
+  const contexts: BrowserContext[] = [];
+  try {
+    const host = await openPlayer(browser, baseURL, contexts);
+    const guest = await openPlayer(browser, baseURL, contexts, true);
+    const players = [host, guest];
+    const link = await makeRoom(host.page, "Nova");
+    await expect(host.page.getByLabel("Rounds per match")).toHaveValue("4");
+    await join(guest.page, link, "Kai");
+    await expect(host.page.locator(".lobby-players li")).toHaveCount(2);
+    await host.page.getByLabel("Rounds per match").selectOption("2");
+    await expect(guest.page.locator(".guest-settings")).toContainText(
+      "2 rounds",
+    );
+    await expect(guest.page.getByLabel("Rounds per match")).toHaveCount(0);
+    await button(host.page, "Start game").click();
+    await expect(host.page.locator(".score-pad")).toBeVisible();
+    await winRound(players, 1, 0);
+    await expect(button(guest.page, "Next round")).toHaveCount(0);
+    await button(host.page, "Next round").click();
+    await expect(host.page.locator(".score-pad .win-count b")).toHaveText([
+      "1",
+      "0",
+    ]);
+    await expect(guest.page.locator(".round-short")).toHaveText("Round 2/2");
+    await button(guest.page, "Scoreboard").click();
+    await expect(guest.page.locator(".score-sheet .win-count b")).toHaveText([
+      "1",
+      "0",
+    ]);
+    await expect(guest.page.locator(".score-sheet .win-mark")).toHaveCount(1);
+    await button(guest.page, "Back to table").click();
+    await winRound(players, 2, 1);
+    await host.page.reload();
+    await expect(host.page.locator(".match-result h2")).toHaveText(
+      "Tied for first",
+    );
+    await expect(host.page.locator(".match-result .win-count b")).toHaveText([
+      "1",
+      "1",
+    ]);
+    await expect(button(guest.page, "Play one more round")).toHaveCount(0);
+    await expect(button(host.page, "Finish as a draw")).toBeEnabled();
+    await button(host.page, "Play one more round").click();
+    await expect(host.page.locator(".round-long")).toHaveText("Extra round 1");
+    await winRound(players, 3, 0);
+    await expect(host.page.locator(".match-result h2")).toHaveText(
+      "You won the match!",
+    );
+    await expect(guest.page.locator(".match-result h2")).toHaveText(
+      "Nova wins the match!",
+    );
+    for (const p of players) {
+      await expect(p.page.locator(".match-result .win-count b")).toHaveText([
+        "2",
+        "1",
+      ]);
+      await expect(p.page.locator(".match-result .win-mark")).toHaveCount(3);
+      await expect(p.page.locator(".match-result")).not.toContainText(" pts");
+    }
+    await button(host.page, "New match").click();
+    for (const p of players) {
+      await expect(hand(p.page)).toHaveCount(6);
+      await expect.poll(() => p.view().results).toEqual([]);
+      expect(p.view().seats.map((s) => s.wins)).toEqual([0, 0]);
+      expect(p.view().round).toBe(1);
+      expect(p.view().roundLimit).toBe(2);
+    }
+    await Promise.all(players.map((p) => quit(p.page)));
+    expect(players.flatMap((p) => p.errors)).toEqual([]);
+  } finally {
+    await Promise.all(contexts.map((c) => c.close()));
+  }
+});
+
+test("host can reserve remaining seats for bots while friends join and see long match score pages", async ({
+  browser,
+  baseURL,
+}) => {
+  const contexts: BrowserContext[] = [];
+  try {
+    const host = await openPlayer(browser, baseURL, contexts);
+    const guest = await openPlayer(browser, baseURL, contexts, true);
+    const toggle = host.page.getByRole("switch", {
+      name: "Fill empty seats with bots",
+    });
+    await host.page.goto("/");
+    await button(host.page, "Play with friends").click();
+    await host.page.getByLabel("Your name").fill("Moss");
+    await host.page.getByLabel("Rounds per match").selectOption("10");
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await button(host.page, "Create room").click();
+    await expect(host.page.getByTestId("room-code")).toBeVisible();
+    await expect(toggle).toBeChecked();
+    await expect(host.page.locator(".lobby-players li")).toHaveCount(1);
+    await expect(button(host.page, "Start game")).toBeEnabled();
+    await join(guest.page, host.page.url(), "Hazel");
+    await expect(guest.page.locator(".guest-settings")).toContainText("4 bots");
+    await expect(host.page.locator(".lobby-players li")).toHaveCount(2);
+    await toggle.uncheck();
+    await expect(guest.page.locator(".guest-settings")).not.toContainText(
+      "bots",
+    );
+    await toggle.check();
+    await expect(guest.page.locator(".guest-settings")).toContainText("4 bots");
+    await button(host.page, "Start game").click();
+    for (const p of [host, guest]) {
+      await expect(hand(p.page)).toHaveCount(6);
+      await expect(p.page.locator(".opponent")).toHaveCount(5);
+      await expect
+        .poll(() => p.view().seats.filter((s) => s.bot).length)
+        .toBe(4);
+    }
+    await button(host.page, "Next rounds").click();
+    await expect(host.page.locator(".score-pages")).toContainText("6–10 of 10");
+    await button(host.page, "Previous rounds").click();
+    await expect(host.page.locator(".score-pages")).toContainText("1–5 of 10");
+    await button(guest.page, "Scoreboard").click();
+    await expect(guest.page.locator(".score-sheet tbody tr")).toHaveCount(6);
+    await button(guest.page, "Back to table").click();
+    await Promise.all([quit(host.page), quit(guest.page)]);
+    expect([...host.errors, ...guest.errors]).toEqual([]);
   } finally {
     await Promise.all(contexts.map((c) => c.close()));
   }

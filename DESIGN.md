@@ -218,6 +218,8 @@ Raised controls lift 2px on hover and move down 3px on press. Keyboard focus use
 
 Keep the field label above the input. Mark the current segment with a solid green fill and a pressed state. Place errors beside the form in dark red on pale peach. In results, highlight the winner’s row and align totals on the right.
 
+On wide tables, keep an ivory score pad to the right of the cards. Hold player rows in seat order, tint the current round gold and mark each win with a check. On small screens the trophy button opens the same grid in a sheet. Sort the final standings by wins.
+
 ### Hand and stacks
 
 Lift a focused or selected card and outline its face in gold. Show the cost on each available stack. A staged card gets a check mark and a slight tilt. The confirmation button shows the combined score when the play is ready.

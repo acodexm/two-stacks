@@ -4,6 +4,7 @@ import {
   BookOpen,
   History,
   LogOut,
+  Trophy,
   UserRound,
   UsersRound,
   WifiOff,
@@ -12,6 +13,7 @@ import { Brand } from "./brand";
 import { setMuted, sound, unlockSound } from "./audio";
 import { Board } from "./board";
 import { GameLog } from "./results";
+import { roundLabel, Scoreboard, ScoreSheet } from "./scoreboard";
 import { RulesGuide } from "./rules-guide";
 import { Lobby, Setup } from "./setup";
 import { Controls, IconButton, Message, Sheet } from "./ui";
@@ -21,15 +23,17 @@ export function TwoStacks() {
   const client = useTable();
   const { table, error, invite } = client;
   const [dialog, setDialog] = useState<
-    "solo" | "friends" | "guide" | "leave" | "log" | null
+    "solo" | "friends" | "guide" | "leave" | "log" | "scores" | null
   >(null);
   const [muted, changeMute] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     setDialog(null);
-  }, [table?.code]);
+  }, [table?.code, table?.match, table?.round]);
 
   useEffect(() => {
+    setReady(true);
     const off = getPreference("muted") === "yes";
     setMuted(off);
     changeMute(off);
@@ -68,15 +72,26 @@ export function TwoStacks() {
       rules={table ? () => show("guide") : undefined}
     >
       {game && (
-        <IconButton label="Turn history" onClick={() => show("log")}>
-          <History />
-        </IconButton>
+        <>
+          <IconButton
+            className="show-scores"
+            label="Scoreboard"
+            onClick={() => show("scores")}
+          >
+            <Trophy />
+          </IconButton>
+          <IconButton label="Turn history" onClick={() => show("log")}>
+            <History />
+          </IconButton>
+        </>
       )}
     </Controls>
   );
 
   return (
     <main
+      inert={!ready}
+      aria-busy={!ready}
       className={
         "game-screen " + (game ? "at-table" : table ? "in-lobby" : "home")
       }
@@ -91,24 +106,29 @@ export function TwoStacks() {
                 <LogOut />
               </IconButton>
               <div>
-                Round {table.round}
+                <span className="round-long">{roundLabel(table)}</span>
+                <span className="round-short">
+                  {table.round <= table.roundLimit
+                    ? "Round " + table.round + "/" + table.roundLimit
+                    : "Extra " + (table.round - table.roundLimit)}
+                </span>
                 {game.tiebreak > 0 && <small>Tie-break {game.tiebreak}</small>}
               </div>
             </div>
             {controls}
           </header>
           <Board
-            key={table.code + "-" + table.round}
+            key={[table.code, table.match, table.round].join("-")}
             client={client}
             table={table}
             game={game}
             reduced={reduced}
             leave={leaving}
             log={() => show("log")}
-            overlay={
-              dialog === "log" || dialog === "leave" || dialog === "guide"
-            }
+            overlay={dialog !== null}
           />
+          <Scoreboard key={table.match + "-" + table.round} table={table} />
+          {dialog === "scores" && <ScoreSheet table={table} close={close} />}
           {dialog === "log" && (
             <GameLog table={table} game={game} close={close} />
           )}

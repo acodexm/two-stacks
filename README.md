@@ -1,6 +1,6 @@
 # Two Stacks
 
-A browser card game for two to six players. Pick a name, play one card on each stack and finish closest to zero. Play solo against one to five computer opponents or share a room with friends. Players need no accounts.
+A browser card game for two to six players. Pick a name, play one card on each stack and finish closest to zero to win a round. The player with the most round wins takes the match. Play solo against one to five computer opponents or share a room with friends. Players need no accounts.
 
 ## Play locally
 
@@ -14,7 +14,8 @@ npm run play
 Open the address printed by the server, usually [127.0.0.1:8787](http://127.0.0.1:8787/). The launcher sets up a local database automatically. On later visits, `npm start` reuses the last build. Use `npm run play` after source changes. Stop the server with Ctrl+C.
 
 - **Play solo** lets you choose a portrait, name, number of opponents and Relaxed or Clever play.
-- **Play with friends** opens a room. Select **Copy link** and send it to the other players. The invitation opens the right room. Friends can also use **Join with code** and the six characters shown in the lobby. Names are unique within each room, ignoring case. The host can add computer players, then choose **Start game**.
+- Choose **Play with friends** and **Create room**. Select **Copy link** and send it to the other players. The invitation opens the right room. Friends can also use **Join with code** and the six characters shown in the lobby. Names are unique within each room, ignoring case.
+- For a mixed table, the host can add individual computer players or turn on **Fill empty seats with bots**. With this switch on, the remaining seats stay open to friends until the host chooses **Start game**. Two people and four bots, for instance, make a full table of six.
 - **How to play** includes a scoring calculator. Change the two ranks to try different plays.
 
 A loopback link works on the host computer only. To try two players there, open the link in a private window or another browser. Each player needs a separate tab session.
@@ -34,7 +35,7 @@ The launcher listens on a private IPv4 address on port 8788. Set `TABLE_HOST` to
 ## Playing a round
 
 1. Shuffle a standard 52-card deck without jokers. Deal six private cards to each seat. Two face-up cards start the stacks and the rest form a face-down draw pile in the middle.
-2. The first deal has a random starter. On a rematch the player with the most negative score from the previous round starts. Tied starters are chosen at random. Each round starts at zero and the room tracks wins.
+2. The first deal of a match has a random starter. In later rounds the player with the most negative score from the previous round starts. Tied starters are chosen at random. Each round starts at zero.
 3. On your turn you may select **Draw 2** once. Drawing is final. Choose any two cards from your hand, including either or both new cards, and put one on each stack.
 4. Drag a card onto a stack, tap a card and a stack in either order, or tap two cards to place them left to right. Check the cost before committing. You can tap a staged card to take it back, swap stacks or undo the selection. **Play cards** commits both placements together.
 5. The first empty hand locks the deck. Players with cards keep playing until all hands are empty. If the stock runs out, keep the visible top of each stack and shuffle the buried cards into a new draw pile.
@@ -50,6 +51,14 @@ Each rank strictly between the two cards on the shortest path costs one point. S
 | 5 on 3 or 3 on 5 | 4 | −1 |
 | 2 on Q | K and A | −2 |
 
+### Winning a match
+
+- Choose **Rounds per match** before dealing. Both modes default to four rounds and allow one to twenty. A room host can change this in the lobby.
+- The scoreboard beside the table marks each round winner with a check and shows total wins. On smaller screens, open it with the trophy button. Use the arrows to review earlier rounds in a long match.
+- Each completed round is worth one win, including a round settled by tie-breaks. The most wins takes the match. Penalty points reset with each deal and never decide the match standings.
+- If first place is tied, the host can choose **Play one more round** for everyone or **Finish as a draw** to share first place. A further tie brings back the same choice.
+- **New match** clears wins and deals to the same players. **Back to lobby** clears the match and frees seats filled automatically, keeping any bots added individually.
+
 ### Rooms and reconnecting
 
 - Refresh the same tab to resume a seat. The tab keeps its private seat key in session storage. The invitation contains only the room code. The name, portrait and sound setting are saved in that browser.
@@ -61,7 +70,7 @@ Each rank strictly between the two cards on the shortest path costs one point. S
 
 This project uses the Sites Vinext starter, a Cloudflare Worker and D1. Both play modes use the server. Keep the client, Worker and database binding together.
 
-1. When you want to go live, ask Codex to publish this checkout through **Sites** with **public access** so signed-out visitors can play. Registration supplies the `project_id` for [the hosting manifest](.openai/hosting.json). It is intentionally absent from a local-only checkout.
+1. This checkout is registered with **Sites** through [the hosting manifest](.openai/hosting.json). Use that project for updates and preserve public access so signed-out visitors can play.
 2. Preserve the `DB` D1 binding and omit the `static` field. The Sites build runs the project build and packages `dist/server/index.js`, `dist/client/` and `dist/.openai/`. The schema and migration are tracked under [db](db/) and [drizzle](drizzle/). Sites provisions the hosted database and applies migrations during publication. Local rooms stay local.
 3. Open the published HTTPS address, create a new room and check the link in a signed-out browser. Anyone with the room link or code can request a seat in an open lobby. A private hosting audience requires visitors to sign in before they reach the game.
 

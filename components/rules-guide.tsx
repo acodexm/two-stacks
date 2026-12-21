@@ -134,6 +134,12 @@ export function RulesGuide({ close }: { close: () => void }) {
               The first round starts at random. The player with the most
               penalties starts the next round, with ties decided randomly.
             </p>
+            <p>
+              <strong>Win the most rounds to win the match.</strong> Choose the
+              number of rounds before the deal. Each round is worth one win and
+              penalties reset each round. If first place is tied at the end, the
+              host can deal another full round for everyone or finish as a draw.
+            </p>
           </>
         )}
       </div>
