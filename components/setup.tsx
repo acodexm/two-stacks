@@ -264,9 +264,14 @@ export function Lobby({
   leave: () => void;
 }) {
   const hosting = table.host === table.me;
-  const [kick, setKick] = useState<number | null>(null);
+  const [kick, setKick] = useState<{ seat: number; revision: number } | null>(
+    null,
+  );
   const canStart = table.seats.length >= 2;
-  const target = kick === null ? undefined : table.seats[kick];
+  // A concurrent departure can move everyone up a seat. Never let a stale
+  // confirmation remove the person who just moved into that position.
+  const target =
+    kick?.revision === table.revision ? table.seats[kick.seat] : undefined;
   return (
     <section className="lobby" aria-labelledby="lobby-title">
       <h1 className="small-wordmark">
@@ -303,7 +308,7 @@ export function Lobby({
                   onClick={() =>
                     s.bot
                       ? void client.act({ type: "remove", seat: i })
-                      : setKick(i)
+                      : setKick({ seat: i, revision: table.revision })
                   }
                 >
                   <X />
@@ -346,7 +351,7 @@ export function Lobby({
           <button
             className="primary"
             onClick={() => {
-              void client.act({ type: "remove", seat: kick });
+              void client.act({ type: "remove", seat: kick.seat });
               setKick(null);
             }}
           >

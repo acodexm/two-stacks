@@ -31,7 +31,6 @@ export interface Player {
   // A later tie-break outranks anyone already eliminated, even when the
   // next tie-break adds more penalties than an eliminated player had.
   stage: number;
-  draws: number;
 }
 
 export interface Game {
@@ -76,7 +75,6 @@ export function startGame(
     hand: [],
     score: 0,
     stage: 0,
-    draws: 0,
   }));
   const seats = players.map((_, i) => i);
   const lowest = Math.min(...previousScores);
@@ -140,7 +138,6 @@ export function draw(g: Game, seat: number, random: Random = gameRandom) {
   if (g.drew) throw new RuleError("You already drew two cards this turn.");
   take(g, seat, random);
   take(g, seat, random);
-  g.players[seat].draws++;
   g.drew = true;
   record(g, { kind: "draw", actor: seat });
 }

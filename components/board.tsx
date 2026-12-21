@@ -399,7 +399,11 @@ export function Board({
               ? "Your turn"
               : table.seats[game.turn].name + "’s turn"}
         </strong>
-        <span>{guideText(draft, game, me)}</span>
+        <span>
+          {!finished && !mine && table.seats[game.turn].away
+            ? "Reconnecting. A computer will cover the turn if needed."
+            : guideText(draft, game, me)}
+        </span>
       </div>
       <div className="hand-area">
         {freeCards.length > 0 ? (

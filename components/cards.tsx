@@ -1,7 +1,6 @@
 "use client";
 import { memo, useEffect, useRef } from "react";
 import { printCard, readyArt, type Print } from "./card-art";
-import { ANIMALS } from "@/game/protocol";
 
 export const CardFace = memo(function CardFace({
   card,
@@ -13,16 +12,18 @@ export const CardFace = memo(function CardFace({
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
-    const paint = () => {
-      const printed = printCard(card, large);
+    const paint = (printed: HTMLCanvasElement) => {
       canvas.width = printed.width;
       canvas.height = printed.height;
       canvas.getContext("2d")!.drawImage(printed, 0, 0);
     };
-    paint();
+    const initial = printCard(card, large);
+    paint(initial);
     let live = true;
     readyArt().then(() => {
-      if (live) paint();
+      if (!live) return;
+      const loaded = printCard(card, large);
+      if (loaded !== initial) paint(loaded);
     });
     return () => {
       live = false;
@@ -39,13 +40,9 @@ export const CardFace = memo(function CardFace({
   );
 });
 
-export function Avatar({ id, label }: { id: number; label?: boolean }) {
+export function Avatar({ id }: { id: number }) {
   return (
-    <span
-      className="avatar"
-      aria-label={label ? ANIMALS[id] : undefined}
-      aria-hidden={!label}
-    >
+    <span className="avatar" aria-hidden="true">
       <span
         style={{
           backgroundPosition:
