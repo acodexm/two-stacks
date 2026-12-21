@@ -20,23 +20,38 @@ import {
   type TableView,
 } from "@/game/protocol";
 import { MAX_PLAYERS } from "@/game/cards";
+import type { Language } from "@/i18n/messages";
 import type { Difficulty } from "@/game/bot";
 import { Avatar } from "./cards";
+import { LanguageSelect, useLanguage } from "./language";
 import { IconButton, Invite, Message, Sheet } from "./ui";
 import { getPreference, type TableClient } from "./use-table";
 
-const defaults = [
-  "Clover",
-  "Sunny",
-  "Rowan",
-  "Charlie",
-  "Hazel",
-  "Oakley",
-  "Sage",
-  "Milo",
-  "Biscuit",
-];
-function initialProfile(): Profile {
+const defaults = {
+  en: [
+    "Clover",
+    "Sunny",
+    "Rowan",
+    "Charlie",
+    "Hazel",
+    "Oakley",
+    "Sage",
+    "Milo",
+    "Biscuit",
+  ],
+  pl: [
+    "Szopik",
+    "Rudy",
+    "Lewko",
+    "Sówka",
+    "Kicek",
+    "Miś",
+    "Mruczek",
+    "Żabka",
+    "Fafik",
+  ],
+};
+function initialProfile(language: Language): Profile {
   try {
     const saved = JSON.parse(getPreference("profile") || "null");
     if (
@@ -50,7 +65,7 @@ function initialProfile(): Profile {
     /* Ignore corrupted local preferences. */
   }
   const avatar = Math.floor(Math.random() * ANIMALS.length);
-  return { avatar, name: defaults[avatar] };
+  return { avatar, name: defaults[language][avatar] };
 }
 
 function MatchSettings({
@@ -68,35 +83,34 @@ function MatchSettings({
   disabled?: boolean;
   openSeats?: number;
 }) {
+  const { t } = useLanguage();
   const fillNote =
     openSeats === undefined
-      ? "Friends can join until the host deals."
+      ? t.inviteUntilDeal
       : openSeats === 0
-        ? "Every seat is taken."
-        : openSeats +
-          (openSeats === 1 ? " bot" : " bots") +
-          " will join at the deal.";
+        ? t.full
+        : t.botsAtDeal(openSeats);
   if (!changeRounds)
     return (
       <p className="guest-settings" role="status">
-        {roundLimit} {roundLimit === 1 ? "round" : "rounds"}
+        {t.roundCount(roundLimit)}
         {fillBots && !!openSeats && " · " + fillNote}
       </p>
     );
   return (
     <div className="match-settings">
       <label className="setting-row">
-        Rounds per match
+        {t.roundsPerMatch}
         <span className="round-control">
           <select
             value={roundLimit}
-            aria-label="Rounds per match"
+            aria-label={t.roundsPerMatch}
             disabled={disabled}
             onChange={(e) => changeRounds(Number(e.currentTarget.value))}
           >
             {Array.from({ length: MAX_ROUNDS }, (_, i) => (
               <option key={i} value={i + 1}>
-                {i + 1} {i === 0 ? "round" : "rounds"}
+                {t.roundCount(i + 1)}
               </option>
             ))}
           </select>
@@ -106,13 +120,13 @@ function MatchSettings({
       {changeFill && (
         <label className="fill-seats">
           <span>
-            Fill empty seats with bots
+            {t.fillBots}
             {fillBots && <small>{fillNote}</small>}
           </span>
           <input
             type="checkbox"
             role="switch"
-            aria-label="Fill empty seats with bots"
+            aria-label={t.fillBots}
             checked={fillBots}
             disabled={disabled}
             onChange={(e) => changeFill(e.currentTarget.checked)}
@@ -132,8 +146,9 @@ export function Setup({
   initial: "solo" | "friends" | "join";
   close: () => void;
 }) {
+  const { t, language } = useLanguage();
   const [mode, setMode] = useState(initial);
-  const [profile, setProfile] = useState(initialProfile);
+  const [profile, setProfile] = useState(() => initialProfile(language));
   const [bots, setBots] = useState(1);
   const [roundLimit, setRounds] = useState(DEFAULT_ROUNDS);
   const [fillBots, setFillBots] = useState(false);
@@ -169,17 +184,11 @@ export function Setup({
   }
   return (
     <Sheet
-      title={
-        solo
-          ? "Play solo"
-          : client.invite
-            ? "Join a table"
-            : "Play with friends"
-      }
+      title={solo ? t.solo : client.invite ? t.joinTable : t.friends}
       onClose={client.busy ? undefined : close}
       className="setup"
     >
-      <form onSubmit={submit}>
+      <form onSubmit={submit} noValidate>
         {!solo && !client.invite && (
           <div className="segments">
             <button
@@ -190,7 +199,7 @@ export function Setup({
                 clear();
               }}
             >
-              Create a room
+              {t.createTab}
             </button>
             <button
               type="button"
@@ -200,20 +209,23 @@ export function Setup({
                 clear();
               }}
             >
-              Join with code
+              {t.joinCode}
             </button>
           </div>
         )}
         {client.invite && (
-          <p className="invited">
-            You’re invited to room <strong>{client.invite}</strong>.
-          </p>
+          <div className="invite-heading">
+            <p className="invited">
+              {t.invitation} <strong>{client.invite}</strong>.
+            </p>
+            <LanguageSelect />
+          </div>
         )}
         <div className="name-row">
           <button
             className="choose-avatar"
             type="button"
-            aria-label="Choose a portrait"
+            aria-label={t.portrait}
             aria-expanded={choosing}
             onClick={() => setChoosing(!choosing)}
           >
@@ -223,13 +235,13 @@ export function Setup({
             </span>
           </button>
           <label className="field">
-            Your name
+            {t.yourName}
             <input
               required
               autoComplete="nickname"
               autoCapitalize="words"
               maxLength={NAME_LIMIT}
-              placeholder="Enter your name"
+              placeholder={t.enterName}
               value={profile.name}
               onFocus={(e) => e.currentTarget.select()}
               onChange={(e) => {
@@ -241,7 +253,7 @@ export function Setup({
         </div>
         {choosing && (
           <div className="portraits">
-            {ANIMALS.map((animal, i) => (
+            {t.animals.map((animal, i) => (
               <button
                 type="button"
                 key={animal}
@@ -261,18 +273,18 @@ export function Setup({
         {solo ? (
           <>
             <div className="setting-row">
-              <span>Computer opponents</span>
+              <span>{t.computers}</span>
               <div className="stepper">
                 <IconButton
-                  label="Fewer opponents"
+                  label={t.fewer}
                   disabled={bots <= 1}
                   onClick={() => setBots(bots - 1)}
                 >
                   <Minus />
                 </IconButton>
-                <output aria-label="Opponents">{bots}</output>
+                <output aria-label={t.opponents}>{bots}</output>
                 <IconButton
-                  label="More opponents"
+                  label={t.more}
                   disabled={bots >= 5}
                   onClick={() => setBots(bots + 1)}
                 >
@@ -281,7 +293,7 @@ export function Setup({
               </div>
             </div>
             <div className="field">
-              Difficulty
+              {t.difficulty}
               <div className="segments">
                 {(["relaxed", "clever"] as const).map((d) => (
                   <button
@@ -290,7 +302,7 @@ export function Setup({
                     aria-pressed={difficulty === d}
                     onClick={() => setDifficulty(d)}
                   >
-                    {d === "relaxed" ? "Relaxed" : "Clever"}
+                    {d === "relaxed" ? t.relaxed : t.clever}
                   </button>
                 ))}
               </div>
@@ -299,7 +311,7 @@ export function Setup({
         ) : join ? (
           !client.invite && (
             <label className="field">
-              Room code
+              {t.roomCode}
               <input
                 className="room-input"
                 placeholder="ABCDEF"
@@ -316,7 +328,7 @@ export function Setup({
             </label>
           )
         ) : (
-          <p>Share a room link with up to five friends.</p>
+          <p>{t.shareIntro}</p>
         )}
         {!join && (
           <MatchSettings
@@ -329,13 +341,7 @@ export function Setup({
         )}
         <Message error={localError || client.error} />
         <button className="primary" type="submit" disabled={client.busy}>
-          {client.busy
-            ? "Opening table…"
-            : solo
-              ? "Deal cards"
-              : join
-                ? "Join room"
-                : "Create room"}
+          {client.busy ? t.opening : solo ? t.deal : join ? t.join : t.create}
         </button>
       </form>
     </Sheet>
@@ -353,6 +359,7 @@ export function Lobby({
   table: TableView;
   leave: () => void;
 }) {
+  const { t } = useLanguage();
   const hosting = table.host === table.me;
   const [kick, setKick] = useState<{ seat: number; revision: number } | null>(
     null,
@@ -383,9 +390,9 @@ export function Lobby({
       </h1>
       <div className="paper-panel">
         <div className="lobby-heading">
-          <h2 id="lobby-title">Game room</h2>
+          <h2 id="lobby-title">{t.gameRoom}</h2>
           <span>
-            {table.seats.length} / {MAX_PLAYERS} players
+            {table.seats.length} / {MAX_PLAYERS} {t.playersCount}
           </span>
         </div>
         <Invite code={table.code} />
@@ -407,25 +414,25 @@ export function Lobby({
               : undefined
           }
         />
-        <ul className="lobby-players" aria-label="Players" aria-live="polite">
+        <ul className="lobby-players" aria-label={t.players} aria-live="polite">
           {table.seats.map((s, i) => (
             <li key={s.name}>
               <Avatar id={s.avatar} />
               <strong dir="auto">{s.name}</strong>
-              {i === table.me && <span>(you)</span>}
+              {i === table.me && <span>{t.youNote}</span>}
               <span className="seat-role">
                 {s.away
-                  ? "Away"
+                  ? t.away
                   : i === table.host
-                    ? "Host"
+                    ? t.host
                     : s.bot
-                      ? "CPU"
+                      ? t.cpu
                       : ""}
               </span>
               {hosting && i !== table.me && (
                 <IconButton
                   className="remove"
-                  label={"Remove " + s.name}
+                  label={t.remove(s.name)}
                   disabled={client.busy}
                   onClick={() =>
                     s.bot
@@ -446,7 +453,7 @@ export function Lobby({
             onClick={() => void client.act({ type: "addBot" })}
           >
             <UserRoundPlus />
-            Add computer player
+            {t.addBot}
           </button>
         )}
         <Message error={client.error} clear={client.clearError} />
@@ -456,20 +463,20 @@ export function Lobby({
             disabled={!canStart || busy}
             onClick={() => void client.act({ type: "deal" })}
           >
-            {!canStart ? "Waiting for players…" : "Start game"}
+            {!canStart ? t.waiting : t.start}
           </button>
         ) : (
           <p className="waiting" role="status">
-            Waiting for {table.seats[table.host].name} to start the game…
+            {t.waitStart(table.seats[table.host].name)}
           </p>
         )}
       </div>
       <button className="text-button leave-lobby" onClick={leave}>
-        Leave room
+        {t.leaveRoom}
       </button>
       {target && kick !== null && (
-        <Sheet title="Remove player?" onClose={() => setKick(null)}>
-          <p>{target.name} will lose their seat at this table.</p>
+        <Sheet title={t.removeQuestion} onClose={() => setKick(null)}>
+          <p>{t.removeNote(target.name)}</p>
           <button
             className="primary"
             onClick={() => {
@@ -477,10 +484,10 @@ export function Lobby({
               setKick(null);
             }}
           >
-            Remove player
+            {t.removePlayer}
           </button>
           <button className="quiet" onClick={() => setKick(null)}>
-            Cancel
+            {t.cancel}
           </button>
         </Sheet>
       )}

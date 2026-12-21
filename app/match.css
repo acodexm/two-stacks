@@ -101,7 +101,7 @@
 }
 @media (max-width: 600px), (max-height: 790px) {
   .in-lobby {
-    row-gap: 6px;
+    row-gap: 12px;
   }
   .lobby:has(.lobby-players li:nth-child(4)) .small-wordmark {
     display: none;
@@ -220,6 +220,10 @@
 }
 .score-grid th:last-child {
   width: var(--wins);
+}
+.score-grid:lang(pl) th:last-child {
+  width: 60px;
+  font-size: 0.82rem;
 }
 .score-grid thead tr {
   border-bottom: 2px solid #ae996b;

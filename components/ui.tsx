@@ -13,11 +13,14 @@ import {
   Copy,
   Maximize,
   Minimize,
+  Share2,
   Volume2,
   VolumeX,
   X,
 } from "lucide-react";
 import { tableURL } from "./use-table";
+import { localizeError } from "@/i18n/errors";
+import { useLanguage } from "./language";
 
 export function IconButton({
   label,
@@ -49,6 +52,7 @@ export function Controls({
   rules?: () => void;
   children?: ReactNode;
 }) {
+  const { t } = useLanguage();
   const [full, setFull] = useState(false);
   const [supported, setSupported] = useState(false);
   useEffect(() => {
@@ -72,20 +76,17 @@ export function Controls({
     <div className="utility">
       {children}
       {rules && (
-        <IconButton label="How to play" onClick={rules}>
+        <IconButton label={t.guide} onClick={rules}>
           <BookOpen />
         </IconButton>
       )}
-      <IconButton
-        label={muted ? "Turn sound on" : "Mute sound"}
-        onClick={toggleSound}
-      >
+      <IconButton label={muted ? t.soundOn : t.mute} onClick={toggleSound}>
         {muted ? <VolumeX /> : <Volume2 />}
       </IconButton>
       {supported && (
         <IconButton
           className="fullscreen"
-          label={full ? "Exit fullscreen" : "Enter fullscreen"}
+          label={full ? t.exitFullscreen : t.fullscreen}
           onClick={toggleFull}
         >
           {full ? <Minimize /> : <Maximize />}
@@ -98,14 +99,17 @@ export function Controls({
 export function Sheet({
   title,
   children,
+  headerControl,
   onClose,
   className = "",
 }: {
   title: string;
   children: ReactNode;
+  headerControl?: ReactNode;
   onClose?: () => void;
   className?: string;
 }) {
+  const { t } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -129,8 +133,9 @@ export function Sheet({
       <div className="sheet-content">
         <header className="sheet-heading">
           <h2 id={id}>{title}</h2>
+          {headerControl}
           {onClose && (
-            <IconButton className="close" label="Close" onClick={onClose}>
+            <IconButton className="close" label={t.close} onClick={onClose}>
               <X />
             </IconButton>
           )}
@@ -142,7 +147,11 @@ export function Sheet({
 }
 
 export function Invite({ code }: { code: string }) {
-  const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
+  const { t } = useLanguage();
+  const [status, setStatus] = useState<
+    "idle" | "sharing" | "copying" | "copied" | "manual"
+  >("idle");
+  const busy = status === "sharing" || status === "copying";
   const input = useRef<HTMLInputElement>(null);
   const url = tableURL(code);
   useEffect(() => {
@@ -156,6 +165,7 @@ export function Invite({ code }: { code: string }) {
     }
   }, [status]);
   async function copy() {
+    setStatus("copying");
     try {
       await navigator.clipboard.writeText(url);
       setStatus("copied");
@@ -170,44 +180,70 @@ export function Invite({ code }: { code: string }) {
       try {
         success = document.execCommand("copy");
       } catch {
-        /* Show an editable link instead. */
+        /* Show a selectable link instead. */
       }
       field.remove();
       setStatus(success ? "copied" : "manual");
     }
   }
+  async function share() {
+    const data = { title: "Two Stacks", text: t.inviteText, url };
+    try {
+      if (
+        navigator.share &&
+        (!navigator.canShare || navigator.canShare(data))
+      ) {
+        setStatus("sharing");
+        await navigator.share(data);
+        setStatus("idle");
+        return;
+      }
+    } catch (error) {
+      // Dismissing a share sheet must leave the clipboard untouched.
+      if (error instanceof Error && error.name === "AbortError") {
+        setStatus("idle");
+        return;
+      }
+    }
+    await copy();
+  }
+  const copied = status === "copied";
   return (
     <div className="invite">
       <div className="invite-line">
-        <div>
-          <span>Room code</span>
+        <div className="invite-code">
+          <span aria-live="polite">{copied ? t.copied : t.roomCode}</span>
           <strong data-testid="room-code">{code}</strong>
         </div>
-        <button
-          className="small-button"
-          type="button"
-          onClick={copy}
-          aria-live="polite"
-        >
-          {status === "copied" ? (
-            <>
-              <Check />
-              Link copied
-            </>
-          ) : (
-            <>
-              <Copy />
-              Copy link
-            </>
-          )}
-        </button>
+        <div className="invite-actions">
+          <button
+            className="small-button copy-link"
+            type="button"
+            onClick={copy}
+            disabled={busy}
+            aria-label={t.copy}
+            title={t.copy}
+          >
+            {copied ? <Check /> : <Copy />}
+            <span>{t.copy}</span>
+          </button>
+          <button
+            className="small-button share-link"
+            type="button"
+            onClick={share}
+            disabled={busy}
+          >
+            <Share2 />
+            {t.share}
+          </button>
+        </div>
       </div>
       {status === "manual" && (
         <label>
-          Share this link
+          {t.shareLink}
           <input
             readOnly
-            aria-label="Invite link"
+            aria-label={t.inviteLink}
             ref={input}
             value={url}
             onFocus={(e) => e.target.select()}
@@ -225,12 +261,13 @@ export function Message({
   error: string;
   clear?: () => void;
 }) {
+  const { language, t } = useLanguage();
   if (!error) return null;
   return (
     <div role="alert" className="error">
-      {error}
+      {localizeError(language, error)}
       {clear && (
-        <IconButton label="Dismiss" onClick={clear}>
+        <IconButton label={t.dismiss} onClick={clear}>
           <X />
         </IconButton>
       )}

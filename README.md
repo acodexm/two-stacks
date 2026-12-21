@@ -14,7 +14,9 @@ npm run play
 Open the address printed by the server, usually [127.0.0.1:8787](http://127.0.0.1:8787/). The launcher sets up a local database automatically. On later visits, `npm start` reuses the last build. Use `npm run play` after source changes. Stop the server with Ctrl+C.
 
 - **Play solo** lets you choose a portrait, name, number of opponents and Relaxed or Clever play.
-- Choose **Play with friends** and **Create room**. Select **Copy link** and send it to the other players. The invitation opens the right room. Friends can also use **Join with code** and the six characters shown in the lobby. Names are unique within each room, ignoring case.
+- Choose **Play with friends** and **Create room**, then select **Share**. Friends open the link, confirm their name and select **Join room**. The room code is already included. Names are unique within each room, ignoring case.
+- **Copy link** copies the same invite. When the device has no share menu, **Share** copies the link or shows a selectable link. Friends can also use **Join with code** and the six characters shown in the lobby.
+- Choose **English** or **Polski** with the globe on the main menu, in the lobby, on an invitation or in **How to play**. The first visit uses the browser’s preferred supported language. Players at the same table can use different languages.
 - For a mixed table, the host can add individual computer players or turn on **Fill empty seats with bots**. With this switch on, the remaining seats stay open to friends until the host chooses **Start game**. Two people and four bots, for instance, make a full table of six.
 - **How to play** includes a scoring calculator. Change the two ranks to try different plays.
 
@@ -61,7 +63,7 @@ Each rank strictly between the two cards on the shortest path costs one point. S
 
 ### Rooms and reconnecting
 
-- Refresh the same tab to resume a seat. The tab keeps its private seat key in session storage. The invitation contains only the room code. The name, portrait and sound setting are saved in that browser.
+- Refresh the same tab to resume a seat. The tab keeps its private seat key in session storage. The invitation contains only the room code. The browser remembers the name, portrait, sound and language settings.
 - An absent player appears away after about 30 seconds. After about a minute, a computer can cover their turns while others are connected. An active guest can take over as host. Reconnecting with the original tab reclaims control of the hand.
 - Choosing **Leave game** gives up that seat. In a running multiplayer game, a computer takes over if other players remain. The host can return to the lobby between rounds to change the lineup.
 - Open **Turn history** to see scores and up to 50 recent events. Unused rooms expire after 24 hours. An explicit departure by the last human closes a room.

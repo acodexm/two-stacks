@@ -1,4 +1,5 @@
 import { chooseMove, type Difficulty } from "../game/bot";
+import type { ErrorMessage } from "../i18n/errors";
 import { MAX_PLAYERS } from "../game/cards";
 import {
   ANIMALS,
@@ -39,7 +40,7 @@ const BOT_NAMES = [
 export class TableError extends Error {
   constructor(
     public kind: ErrorKind,
-    message: string,
+    public readonly message: ErrorMessage,
   ) {
     super(message);
   }

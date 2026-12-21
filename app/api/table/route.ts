@@ -4,6 +4,7 @@ import { TableError } from "@/server/room";
 import { execute } from "@/server/service";
 import { commandSchema } from "@/server/validation";
 import type { ErrorKind } from "@/game/protocol";
+import type { ErrorMessage } from "@/i18n/errors";
 
 const headers = {
   "Cache-Control": "private, no-store, max-age=0",
@@ -17,7 +18,7 @@ const statuses: Record<ErrorKind, number> = {
   conflict: 409,
   retry: 503,
 };
-function error(kind: ErrorKind, message: string) {
+function error(kind: ErrorKind, message: ErrorMessage) {
   return Response.json(
     { error: message, kind },
     { status: statuses[kind], headers },

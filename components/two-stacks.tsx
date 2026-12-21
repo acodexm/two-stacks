@@ -10,6 +10,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { Brand } from "./brand";
+import { LanguageSelect, useLanguage } from "./language";
 import { setMuted, sound, unlockSound } from "./audio";
 import { Board } from "./board";
 import { GameLog } from "./results";
@@ -20,6 +21,7 @@ import { Controls, IconButton, Message, Sheet } from "./ui";
 import { getPreference, savePreference, useTable } from "./use-table";
 
 export function TwoStacks() {
+  const { t } = useLanguage();
   const client = useTable();
   const { table, error, invite } = client;
   const [dialog, setDialog] = useState<
@@ -71,16 +73,17 @@ export function TwoStacks() {
       toggleSound={toggleSound}
       rules={table ? () => show("guide") : undefined}
     >
+      {!game && <LanguageSelect />}
       {game && (
         <>
           <IconButton
             className="show-scores"
-            label="Scoreboard"
+            label={t.scoreboard}
             onClick={() => show("scores")}
           >
             <Trophy />
           </IconButton>
-          <IconButton label="Turn history" onClick={() => show("log")}>
+          <IconButton label={t.history} onClick={() => show("log")}>
             <History />
           </IconButton>
         </>
@@ -102,17 +105,17 @@ export function TwoStacks() {
         <>
           <header className="game-header">
             <div className="round-title">
-              <IconButton label="Leave game" onClick={leaving}>
+              <IconButton label={t.leaveGame} onClick={leaving}>
                 <LogOut />
               </IconButton>
               <div>
-                <span className="round-long">{roundLabel(table)}</span>
+                <span className="round-long">{roundLabel(table, t)}</span>
                 <span className="round-short">
                   {table.round <= table.roundLimit
-                    ? "Round " + table.round + "/" + table.roundLimit
-                    : "Extra " + (table.round - table.roundLimit)}
+                    ? t.round(table.round) + "/" + table.roundLimit
+                    : t.shortExtra(table.round - table.roundLimit)}
                 </span>
-                {game.tiebreak > 0 && <small>Tie-break {game.tiebreak}</small>}
+                {game.tiebreak > 0 && <small>{t.tie(game.tiebreak)}</small>}
               </div>
             </div>
             {controls}
@@ -138,9 +141,9 @@ export function TwoStacks() {
           <div className="menu-utility">{controls}</div>
           {client.restoring ? (
             <div className="restoring" role="status">
-              Reconnecting to your table…
+              {t.restoring}
               <button className="text-button" onClick={() => client.reset()}>
-                Main menu
+                {t.menu}
               </button>
             </div>
           ) : table ? (
@@ -149,14 +152,14 @@ export function TwoStacks() {
             <>
               <div className="main-menu">
                 <Brand reduced={reduced} onShuffle={() => sound("shuffle")} />
-                <nav className="menu-buttons" aria-label="Game modes">
+                <nav className="menu-buttons" aria-label={t.modes}>
                   <button
                     type="button"
                     className="primary menu-choice"
                     onClick={() => show("solo")}
                   >
                     <UserRound />
-                    Play solo
+                    {t.solo}
                   </button>
                   <button
                     type="button"
@@ -164,7 +167,7 @@ export function TwoStacks() {
                     onClick={() => show("friends")}
                   >
                     <UsersRound />
-                    Play with friends
+                    {t.friends}
                   </button>
                   <button
                     type="button"
@@ -172,7 +175,7 @@ export function TwoStacks() {
                     onClick={() => show("guide")}
                   >
                     <BookOpen />
-                    How to play
+                    {t.guide}
                   </button>
                 </nav>
               </div>
@@ -203,18 +206,18 @@ export function TwoStacks() {
       {dialog === "guide" && <RulesGuide close={close} />}
       {dialog === "leave" && table && (
         <Sheet
-          title={game ? "Leave game?" : "Leave room?"}
+          title={game ? t.leaveGameQuestion : t.leaveRoomQuestion}
           onClose={close}
           className="leave-dialog"
         >
           <p>
             {table.mode === "solo"
-              ? "This solo game will end."
+              ? t.endSolo
               : game?.phase === "finished"
-                ? "You’ll leave this table and return to the menu."
+                ? t.endOnline
                 : game
-                  ? "A computer player will finish your hand if others are still playing."
-                  : "You’ll give up your seat. You can rejoin before the game starts."}
+                  ? t.substitute
+                  : t.giveUp}
           </p>
           <Message error={error} />
           <button
@@ -224,17 +227,17 @@ export function TwoStacks() {
               if (await client.leave()) close();
             }}
           >
-            {game ? "Leave game" : "Leave room"}
+            {game ? t.leaveGame : t.leaveRoom}
           </button>
           <button className="quiet" onClick={close}>
-            Stay at the table
+            {t.stay}
           </button>
         </Sheet>
       )}
       {client.offline && (
         <div role="status" className="network">
           <WifiOff />
-          Reconnecting…
+          {t.reconnect}
         </div>
       )}
     </main>

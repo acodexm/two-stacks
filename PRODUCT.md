@@ -22,6 +22,8 @@ Play the original two-stack game from the first deal through the last tie-break.
 
 Open on a 3D card table offering Play solo, Play with friends and How to play. A public link lets friends reach the game without signing in. An invite takes its recipient straight to that room. The host can add computer players individually or fill the remaining seats with bots at the deal.
 
+Share the room URL through the device’s share menu or copy it from the lobby. Each player can independently use English or Polish. Changing language keeps the current seat, cards and selected move.
+
 ## Rules and constraints
 
 - Two to six players. Shuffle a 52-card deck without jokers, deal six private cards to each player and start two stacks face up.

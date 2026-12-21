@@ -1,27 +1,22 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Club, Crown, Diamond, Heart, Spade, Trophy } from "lucide-react";
-import {
-  cardName,
-  isRed,
-  points,
-  rankText,
-  suit,
-  type Card,
-} from "@/game/cards";
+import { isRed, points, rankText, suit, type Card } from "@/game/cards";
 import type { TableView } from "@/game/protocol";
 import type { Event, GameView } from "@/game/rules";
 import { sound } from "./audio";
+import { useLanguage } from "./language";
 import { Avatar } from "./cards";
 import { roundLabel, ScoreGrid } from "./scoreboard";
 import { Message, Sheet } from "./ui";
 import type { TableClient } from "./use-table";
 
 function SmallCard({ card }: { card: Card }) {
+  const { t } = useLanguage();
   const Mark = [Spade, Heart, Club, Diamond][suit(card)];
   return (
     <span
-      aria-label={cardName(card)}
+      aria-label={t.cardName(card)}
       className={"inline-card" + (isRed(card) ? " red" : "")}
     >
       {rankText(card)}
@@ -30,30 +25,31 @@ function SmallCard({ card }: { card: Card }) {
   );
 }
 function Entry({ event, table }: { event: Event; table: TableView }) {
-  if (event.kind === "recycle") return <>The deck was reshuffled.</>;
+  const { t } = useLanguage();
+  if (event.kind === "recycle") return <>{t.reshuffled}</>;
   const name = table.seats[event.actor].name;
   if (event.kind === "draw")
     return (
       <>
-        <b>{name}</b> drew two cards.
+        <b>{name}</b> {t.logDraw}
       </>
     );
   if (event.kind === "tie")
     return (
       <>
-        Tie-break {event.level} began with <b>{name}</b>.
+        {t.logTie(event.level)} <b>{name}</b>.
       </>
     );
   if (event.kind === "lock")
     return (
       <>
-        <b>{name}</b> went out, locking the deck.
+        <b>{name}</b> {t.logLock}
       </>
     );
   if (event.kind === "win")
     return (
       <>
-        <b>{name}</b> won the round.
+        <b>{name}</b> {t.logWin}
       </>
     );
   return (
@@ -62,7 +58,7 @@ function Entry({ event, table }: { event: Event; table: TableView }) {
       <div>
         {event.plays.map((p) => (
           <span className="log-placement" key={p.stack}>
-            <SmallCard card={p.card} /> on <SmallCard card={p.previous} />
+            <SmallCard card={p.card} /> {t.on} <SmallCard card={p.previous} />
           </span>
         ))}
       </div>
@@ -80,22 +76,25 @@ export function GameLog({
   game: GameView;
   close: () => void;
 }) {
+  const { t } = useLanguage();
   return (
-    <Sheet title="Turn history" className="game-log" onClose={close}>
-      <p>{roundLabel(table)} · Scores closest to zero lead.</p>
+    <Sheet title={t.history} className="game-log" onClose={close}>
+      <p>
+        {roundLabel(table, t)} · {t.closest}
+      </p>
       <ul className="log-scores">
         {table.seats.map((s, i) => (
           <li key={s.name}>
             <Avatar id={s.avatar} />
             <strong dir="auto">{s.name}</strong>
-            {i === table.me ? " (you)" : ""}
-            <span>{game.players[i].count} cards</span>
+            {i === table.me ? " " + t.youNote : ""}
+            <span>{t.cardCount(game.players[i].count)}</span>
             <b>{points(game.players[i].score)}</b>
           </li>
         ))}
       </ul>
-      <h3>Latest moves</h3>
-      {!game.events.length && <p>No cards played yet.</p>}
+      <h3>{t.latest}</h3>
+      {!game.events.length && <p>{t.noCards}</p>}
       <ol className="entries">
         {[...game.events].reverse().map((e) => (
           <li key={e.id}>
@@ -104,7 +103,7 @@ export function GameLog({
         ))}
       </ol>
       <button className="quiet" onClick={close}>
-        Back to table
+        {t.back}
       </button>
     </Sheet>
   );
@@ -126,6 +125,7 @@ export function Result({
   log,
   leave,
 }: ResultProps) {
+  const { t } = useLanguage();
   const [ready, setReady] = useState(reduced);
   const [leavingMatch, setLeavingMatch] = useState(false);
   const result = table.matchResult;
@@ -152,15 +152,15 @@ export function Result({
   const winName = table.seats[result?.leaders[0] ?? game.winner].name;
   const title = tied
     ? result.offerExtra
-      ? "Tied for first"
-      : "Match drawn"
+      ? t.tied
+      : t.drawnMatch
     : result
       ? own
-        ? "You won the match!"
-        : winName + " wins the match!"
+        ? t.youWon
+        : t.matchWinner(winName)
       : own
-        ? "You won the round!"
-        : winName + " wins the round!";
+        ? t.youWonRound
+        : t.roundWinner(winName);
   const disabled = client.busy || client.offline;
   const lobby = () => void client.act({ type: "lobby" });
   return (
@@ -171,25 +171,23 @@ export function Result({
       {result ? (
         <>
           <p>
-            {table.round} {table.round === 1 ? "round" : "rounds"} complete
+            {t.roundsComplete(table.round)}
             {table.round > 1 && (
-              <> · {table.seats[game.winner].name} won the last round</>
+              <> · {t.lastRound(table.seats[game.winner].name)}</>
             )}
           </p>
           <ScoreGrid table={table} final />
           {result.offerExtra && (
-            <p className="extra-note">
-              {host
-                ? "Play one more round with everyone or share first place."
-                : "Waiting for the host to choose another round or a draw."}
-            </p>
+            <p className="extra-note">{host ? t.extraOffer : t.waitChoice}</p>
           )}
         </>
       ) : (
         <>
           <p>
-            {roundLabel(table)}
-            {game.tiebreak > 0 ? " · Tie-break " + game.tiebreak : ""} complete
+            {t.roundComplete(
+              roundLabel(table, t) +
+                (game.tiebreak > 0 ? " · " + t.tie(game.tiebreak) : ""),
+            )}
           </p>
           <ul className="standings">
             {order.map((s, i) => (
@@ -197,35 +195,32 @@ export function Result({
                 <Avatar id={s.avatar} />
                 <span className="result-name">
                   <strong dir="auto">{s.name}</strong>
-                  {s.i === table.me ? " (you)" : ""}
+                  {s.i === table.me ? " " + t.youNote : ""}
                   <small>
-                    {s.wins} {s.wins === 1 ? "win" : "wins"}
-                    {s.stage ? " · Tie-break " + s.stage : ""}
+                    {t.winsCount(s.wins)}
+                    {s.stage ? " · " + t.tie(s.stage) : ""}
                   </small>
                 </span>
                 {i === 0 && <Crown />}
-                <b>{points(s.score)} pts</b>
+                <b>
+                  {points(s.score)} {t.pts}
+                </b>
               </li>
             ))}
           </ul>
-          {game.tiebreak > 0 && (
-            <p className="result-note">
-              Only tied leaders continued. The last tie-break decides the
-              winner.
-            </p>
-          )}
+          {game.tiebreak > 0 && <p className="result-note">{t.tieNote}</p>}
         </>
       )}
       <Message error={client.error} />
       {host &&
         (leavingMatch ? (
           <div className="end-match">
-            <p>Return to the lobby and clear all wins from this match?</p>
+            <p>{t.reset}</p>
             <button className="primary" disabled={disabled} onClick={lobby}>
-              End match
+              {t.end}
             </button>
             <button className="quiet" onClick={() => setLeavingMatch(false)}>
-              Keep playing
+              {t.keepPlaying}
             </button>
           </div>
         ) : result?.offerExtra ? (
@@ -235,14 +230,14 @@ export function Result({
               disabled={disabled}
               onClick={() => void client.act({ type: "extraRound" })}
             >
-              Play one more round
+              {t.anotherRound}
             </button>
             <button
               className="quiet"
               disabled={disabled}
               onClick={() => void client.act({ type: "finishDraw" })}
             >
-              Finish as a draw
+              {t.finishDraw}
             </button>
           </>
         ) : (
@@ -254,7 +249,7 @@ export function Result({
                 void client.act(result ? { type: "rematch" } : { type: "deal" })
               }
             >
-              {result ? "New match" : "Next round"}
+              {result ? t.newMatch : t.nextRound}
             </button>
             {online && (
               <button
@@ -262,25 +257,21 @@ export function Result({
                 disabled={disabled}
                 onClick={() => (result ? lobby() : setLeavingMatch(true))}
               >
-                Back to lobby
+                {t.lobby}
               </button>
             )}
           </>
         ))}
       {!host && !result?.offerExtra && (
-        <p className="waiting">
-          {result
-            ? "Waiting for the host to start a new match…"
-            : "Waiting for the host to deal the next round…"}
-        </p>
+        <p className="waiting">{result ? t.waitNew : t.waitDeal}</p>
       )}
       <div className="result-links">
-        <button onClick={log}>Turn history</button>
+        <button onClick={log}>{t.history}</button>
         <button
           disabled={client.busy}
           onClick={() => (online ? leave() : void client.leave())}
         >
-          {online ? "Leave room" : "Main menu"}
+          {online ? t.leaveRoom : t.menu}
         </button>
       </div>
     </Sheet>

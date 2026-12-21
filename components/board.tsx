@@ -1,14 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Check, Layers, LockKeyhole, Plus, Repeat2, Undo2 } from "lucide-react";
-import {
-  cardName,
-  points,
-  rankText,
-  score,
-  type Card,
-  type Stack,
-} from "@/game/cards";
+import { points, rankText, score, type Card, type Stack } from "@/game/cards";
 import {
   blankDraft,
   pickCard,
@@ -20,6 +13,8 @@ import {
 import type { TableView } from "@/game/protocol";
 import type { GameView } from "@/game/rules";
 import { sound } from "./audio";
+import { useLanguage } from "./language";
+import type { GameText } from "@/i18n/messages";
 import { Avatar, Back, CardFace } from "./cards";
 import { useCardMotion } from "./card-motion";
 import { Hand } from "./hand";
@@ -33,6 +28,7 @@ interface Snapshot {
 }
 
 function Opponents({ game, table }: Snapshot) {
+  const { t } = useLanguage();
   const others = Array.from(
     { length: table.seats.length - 1 },
     (_, i) => (table.me + 1 + i) % table.seats.length,
@@ -40,7 +36,7 @@ function Opponents({ game, table }: Snapshot) {
   return (
     <section
       className="opponents"
-      aria-label="Other players"
+      aria-label={t.otherPlayers}
       data-count={others.length}
     >
       {others.map((i) => {
@@ -48,16 +44,16 @@ function Opponents({ game, table }: Snapshot) {
           p = game.players[i];
         const active = game.turn === i && game.phase !== "finished";
         const out = p.count === 0;
-        const label =
-          s.name +
-          (s.bot ? ", computer" : "") +
-          ", " +
-          points(p.score) +
-          " points, " +
-          p.count +
-          " cards" +
-          (s.away ? ", away" : "") +
-          (active ? ", playing" : "");
+        const label = [
+          s.name,
+          s.bot && t.computer,
+          t.pointCount(p.score),
+          t.cardCount(p.count),
+          s.away && t.away,
+          active && t.playing,
+        ]
+          .filter(Boolean)
+          .join(", ");
         return (
           <div
             key={s.name}
@@ -73,13 +69,13 @@ function Opponents({ game, table }: Snapshot) {
                 <div className="seat-name">
                   <strong dir="auto">{s.name}</strong>
                   {(s.away || s.bot) && (
-                    <small>{s.away ? "Away" : "CPU"}</small>
+                    <small>{s.away ? t.away : t.cpu}</small>
                   )}
                 </div>
                 <div className="seat-details">
                   <b>
                     {points(p.score)}
-                    <span> pts</span>
+                    <span> {t.pts}</span>
                   </b>
                   <span>
                     <Layers />
@@ -105,7 +101,7 @@ function Opponents({ game, table }: Snapshot) {
               {out && (
                 <span className="out-label">
                   <Check />
-                  {p.stage < game.tiebreak ? "Out" : "Done"}
+                  {p.stage < game.tiebreak ? t.out : t.done}
                 </span>
               )}
             </div>
@@ -138,16 +134,18 @@ function Pile({
   disabled,
   click,
 }: PileProps) {
+  const { t } = useLanguage();
   const empty = proposed === null;
   const preview = proposed ?? candidate;
   const delta = preview === null ? null : score(top, preview);
-  const title =
-    "Stack " +
-    (stack + 1) +
-    ", " +
-    cardName(top) +
-    (empty ? "" : ", " + cardName(proposed) + " ready") +
-    (delta !== null ? ", " + points(delta) + " points" : "");
+  const title = [
+    t.stack(stack + 1),
+    t.cardName(top),
+    !empty && t.readyCard(t.cardName(proposed)),
+    delta !== null && t.pointCount(delta),
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
     <button
       className={
@@ -187,15 +185,15 @@ function Pile({
         }
       >
         {delta === null ? (
-          "Stack " + (stack + 1)
+          t.stack(stack + 1)
         ) : (
           <>
             {!empty && (
               <span className="on-rank">
-                {rankText(proposed)} on {rankText(top)}
+                {rankText(proposed)} {t.on} {rankText(top)}
               </span>
             )}
-            {points(delta)} {delta === -1 ? "pt" : "pts"}
+            {points(delta)} {t.pt(delta)}
           </>
         )}
       </span>
@@ -212,14 +210,15 @@ function Stock({
   allowed: boolean;
   onDraw: () => void;
 }) {
-  const label = game.locked ? "Locked" : game.drew ? "Drawn" : "Draw 2";
+  const { t } = useLanguage();
+  const label = game.locked ? t.locked : game.drew ? t.drawn : t.draw;
   return (
     <button
       type="button"
       className={"pile stock" + (game.locked ? " locked" : "")}
       disabled={!allowed}
       onClick={onDraw}
-      aria-label={label + ", " + game.deckCount + " cards in draw pile"}
+      aria-label={label + ", " + t.stock(game.deckCount)}
     >
       <span
         className="card-slot"
@@ -243,36 +242,24 @@ function Stock({
   );
 }
 
-function guideText(draft: Draft, g: GameView, me: number) {
-  if (g.phase === "finished") return "All hands are empty.";
+function guideText(draft: Draft, g: GameView, me: number, t: GameText) {
+  if (g.phase === "finished") return t.handsEmpty;
   if (g.turn !== me) {
-    if (g.tiebreak > 0 && !g.contenders.includes(me))
-      return "The tied leaders play one card at a time.";
-    if (!g.hand.length) return "Your hand is clear. The others are finishing.";
-    if (g.drew) return "Drew two cards.";
-    if (g.locked)
-      return g.tiebreak
-        ? "One card per turn."
-        : "The deck is locked. Finish your hand.";
-    return "Waiting for their play.";
+    if (g.tiebreak > 0 && !g.contenders.includes(me)) return t.watchTie;
+    if (!g.hand.length) return t.othersFinishing;
+    if (g.drew) return t.drewTwo;
+    if (g.locked) return g.tiebreak ? t.single : t.lockedWaiting;
+    return t.waitTurn;
   }
-  if (draft.target !== null)
-    return "Pick a card for stack " + (draft.target + 1) + ".";
-  if (draft.selected !== null)
-    return (
-      "Choose a stack for the " + cardName(draft.selected).toLowerCase() + "."
-    );
+  if (draft.target !== null) return t.pickFor(draft.target + 1);
+  if (draft.selected !== null) return t.stackFor(t.cardName(draft.selected));
   const count = placements(draft).length;
-  if (count === (g.tiebreak ? 1 : 2))
-    return "Confirm your play or tap a stack to take a card back.";
-  if (count)
-    return (
-      "Place a card on stack " + (draft.slots[0] === null ? "1" : "2") + "."
-    );
-  if (g.tiebreak) return "Play one card on either stack.";
-  if (g.locked) return "Deck locked. Play one card on each stack.";
-  if (g.drew) return "You drew two. Play one card on each stack.";
-  return "Pick a card, then choose a stack.";
+  if (count === (g.tiebreak ? 1 : 2)) return t.confirm;
+  if (count) return t.placeOn(draft.slots[0] === null ? 1 : 2);
+  if (g.tiebreak) return t.playSingle;
+  if (g.locked) return t.lockedTurn;
+  if (g.drew) return t.drewTurn;
+  return t.pick;
 }
 
 type BoardProps = Snapshot & {
@@ -291,6 +278,7 @@ export function Board({
   log,
   overlay,
 }: BoardProps) {
+  const { t } = useLanguage();
   const me = table.me;
   const finished = game.phase === "finished",
     tie = game.tiebreak > 0;
@@ -327,11 +315,11 @@ export function Board({
     const recent = game.events.at(-1);
     const message =
       recent?.kind === "tie"
-        ? "Tie-break " + recent.level + " · One card per turn"
+        ? t.tieNotice(recent.level)
         : recent?.kind === "lock"
-          ? table.seats[recent.actor].name + " went out · Deck locked"
+          ? t.lockNotice(table.seats[recent.actor].name)
           : game.events.slice(-2).some((e) => e.kind === "recycle")
-            ? "Draw pile reshuffled"
+            ? t.shuffled
             : "";
     if (!message) return;
     setNotice(message);
@@ -340,7 +328,7 @@ export function Board({
       clearTimeout(timer);
       setNotice("");
     };
-  }, [game.sequence]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [game.sequence, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function update(plan: Draft) {
     if (disabled) return;
@@ -379,7 +367,7 @@ export function Board({
   return (
     <div ref={scene} className={"board" + (mine ? " my-turn" : "")}>
       <Opponents table={table} game={game} />
-      <section className="piles" aria-label="Stacks and draw pile">
+      <section className="piles" aria-label={t.piles}>
         {pile(0)}
         <Stock
           game={game}
@@ -394,15 +382,15 @@ export function Board({
       <div className="turn-info" role="status" aria-live="polite">
         <strong>
           {finished
-            ? "Round complete"
+            ? t.complete
             : mine
-              ? "Your turn"
-              : table.seats[game.turn].name + "’s turn"}
+              ? t.yourTurn
+              : t.turn(table.seats[game.turn].name)}
         </strong>
         <span>
           {!finished && !mine && table.seats[game.turn].away
-            ? "Reconnecting. A computer will cover the turn if needed."
-            : guideText(draft, game, me)}
+            ? t.cover
+            : guideText(draft, game, me, t)}
         </span>
       </div>
       <div className="hand-area">
@@ -420,12 +408,12 @@ export function Board({
         ) : (
           <div className="empty-hand">
             {ready
-              ? "Ready to play"
+              ? t.ready
               : finished
                 ? ""
                 : game.contenders.includes(me)
-                  ? "Hand complete"
-                  : "Watching the tie-break"}
+                  ? t.empty
+                  : t.watching}
           </div>
         )}
       </div>
@@ -434,13 +422,15 @@ export function Board({
           <Avatar id={table.seats[me].avatar} />
           <div>
             <strong dir="auto">{table.seats[me].name}</strong>
-            <span>You · {points(game.players[me].score)} pts</span>
+            <span>
+              {t.you} · {points(game.players[me].score)} {t.pts}
+            </span>
           </div>
         </div>
         <div className="actions">
           {pending && (
             <IconButton
-              label="Undo selection"
+              label={t.undo}
               disabled={disabled}
               onClick={() => update(blankDraft())}
             >
@@ -449,7 +439,7 @@ export function Board({
           )}
           {moves.length > 0 && (
             <IconButton
-              label={ready && !tie ? "Swap cards" : "Switch stack"}
+              label={ready && !tie ? t.swap : t.switchStack}
               disabled={disabled}
               onClick={swap}
             >
@@ -462,7 +452,7 @@ export function Board({
             disabled={!ready || disabled || draft.selected !== null}
             onClick={commit}
           >
-            {tie ? "Play card" : "Play cards"}
+            {tie ? t.playCard : t.playCards}
             {ready && <span>{points(total)}</span>}
           </button>
         </div>

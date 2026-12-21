@@ -7,7 +7,12 @@ import {
   type Placement,
 } from "./cards";
 
-export class RuleError extends Error {}
+import type { ErrorMessage } from "../i18n/errors";
+export class RuleError extends Error {
+  constructor(public readonly message: ErrorMessage) {
+    super(message);
+  }
+}
 export type Random = () => number;
 export const gameRandom: Random = () =>
   crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;

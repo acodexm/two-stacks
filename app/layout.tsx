@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/nunito";
-import "@fontsource/calistoga/latin.css";
+import "@fontsource/calistoga";
+import { labels } from "@/i18n/messages";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Two Stacks",
-  description:
-    "Play one card on each stack. Keep the gaps small and finish closest to zero. A card game for 2–6 players, solo or with friends.",
+  description: labels.en.description,
   icons: { icon: "/favicon.svg" },
   referrer: "no-referrer",
 };

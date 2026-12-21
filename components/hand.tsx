@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { cardName, type Card, type Stack } from "@/game/cards";
+import type { Card, Stack } from "@/game/cards";
+import { useLanguage } from "./language";
 import { CardFace } from "./cards";
 
 interface HandProps {
@@ -46,6 +47,7 @@ export function Hand({
   dragTarget,
   drop,
 }: HandProps) {
+  const { t } = useLanguage();
   const gesture = useRef<Gesture | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const skipClick = useRef(false);
@@ -88,7 +90,7 @@ export function Hand({
   return (
     <div
       className="hand"
-      aria-label="Your hand"
+      aria-label={t.hand}
       role="group"
       style={{ "--gaps": Math.max(cards.length - 1, 1) } as CSSProperties}
     >
@@ -117,7 +119,7 @@ export function Hand({
             style={style}
             disabled={disabled}
             aria-label={
-              cardName(card) + (fresh.includes(card) ? ", drawn" : "")
+              t.cardName(card) + (fresh.includes(card) ? t.drawnCard : "")
             }
             data-angle={held ? 0 : angle}
             data-movable={card}
@@ -148,7 +150,7 @@ export function Hand({
           >
             <span className="in-hand">
               <CardFace card={card} />
-              {fresh.includes(card) && <span className="fresh">New</span>}
+              {fresh.includes(card) && <span className="fresh">{t.fresh}</span>}
             </span>
           </button>
         );
