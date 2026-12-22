@@ -178,7 +178,10 @@ export function canLead({ top, effect, queenBlocks }: Position, card: Card) {
     if (queenBlocks && card === SPADES_QUEEN) return true;
     const source = effect.source;
     if (rank(source) === 12)
-      return (r === 1 || r === 2) && suit(card) === suit(source);
+      return (
+        card === SPADES_KING ||
+        ((r === 1 || r === 2) && suit(card) === suit(source))
+      );
     return (
       r === rank(source) ||
       (suit(card) === suit(source) && attackValue(card) > 0)

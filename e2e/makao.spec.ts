@@ -360,6 +360,39 @@ test("a drawn 2♥ can defend a 3♥ after a refresh and passes five on with a d
   expect(watched.errors).toEqual([]);
 });
 
+test("K♠ and a first-drawn joker can both send a K♥ attack backwards for ten", async ({
+  page,
+}) => {
+  const watched = watch(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [18, 12, 4, 9],
+      [25, 7, 10],
+    ],
+    19,
+    [25],
+    { draws: [104] },
+  );
+  const pile = page.locator(".makao-pile");
+  await byCard(page, 18).dragTo(pile);
+  await expect(pile).toHaveAccessibleName("+5, King of hearts");
+  await byCard(page, 12).click();
+  await expect(commit(page)).toContainText("+10");
+  await byCard(page, 12).click();
+  await page.locator(".stock").click();
+  await expect(byCard(page, 12)).toBeDisabled();
+  await byCard(page, 104).dragTo(pile);
+  await button(page, "Rank K").click();
+  await expect(button(page, "Hearts")).toBeDisabled();
+  await button(page, "Spades").click();
+  await expect(pile).toHaveAccessibleName("+10, Joker as King of spades");
+  await expect(hand(page)).toHaveCount(3);
+  expect(watched.view().game?.turn).toBe(1);
+  expect(watched.errors).toEqual([]);
+});
+
 test("a first-card joker can block a stacked attack as the safe queen", async ({
   page,
 }) => {

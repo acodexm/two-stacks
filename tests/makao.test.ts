@@ -302,7 +302,7 @@ test("a bot can defend a king with its first draw after a reshuffle", () => {
   checkCards(g, 1, true);
 });
 
-test("attacks accumulate by rank and suit, active kings require a suited 2 or 3", () => {
+test("attacks accumulate by rank and suit, including a suited 3 on an attacking king", () => {
   const g = deal("6C", "2C 3H 9D", "2H 5D", "KH 3C 7C");
   play(g, "2C");
   play(g, "2H");
@@ -323,6 +323,40 @@ test("attacks accumulate by rank and suit, active kings require a suited 2 or 3"
   assert.equal(plain.effect, null);
   play(plain, "KD");
   assert.equal(plain.effect, null);
+});
+
+test("K♠ counters K♥ and a joker as K♠ can keep the attack going backwards", () => {
+  const g = deal("6H", "KH *0 8D", "KS 7C 9C", "3S 6S 9D");
+  play(g, "KH");
+  assert.equal(g.turn, 1);
+  play(g, "KS");
+  assert.equal(g.turn, 0);
+  assert.deepEqual(g.effect, { kind: "attack", count: 10, source: id("KS") });
+  assert.throws(() => play(g, "*0=KH"), /match/);
+  play(g, "*0=KS");
+  assert.equal(g.turn, 2);
+  assert.deepEqual(g.effect, { kind: "attack", count: 15, source: id("KS") });
+  play(g, "3S");
+  assert.equal(g.turn, 0);
+  assert.deepEqual(g.effect, { kind: "attack", count: 18, source: id("3S") });
+  checkCards(g, 1, true);
+});
+
+test("a bot can send a king attack backwards with a first-drawn K♠ or joker", () => {
+  for (const first of ["KS", "*0"]) {
+    const g = deal("6H", "KH 8C", "8D 5C", "2S 7S");
+    play(g, "KH");
+    putOnDeck(g, first);
+    draw(g);
+    assert.ok(g.drew);
+    assert.equal(g.turn, 1);
+    const reply = chooseMakaoMove(viewMakao(g, 1), "clever", () => 0);
+    moveMakao(g, 1, reply);
+    assert.equal(g.turn, 0);
+    assert.deepEqual(g.effect, { kind: "attack", count: 10, source: id("KS") });
+    assert.equal(g.pile.at(-1), id(first));
+    checkCards(g, 1, true);
+  }
 });
 
 test("king of spades targets the preceding player, who can send the attack back", () => {

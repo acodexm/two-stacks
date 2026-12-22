@@ -61,7 +61,8 @@ The base game follows the [HoldemShop Makao guide](https://holdemshop.pl/blog/ne
 - Match rank or suit. Drop a card on the pile to play immediately, or tap to select and confirm. For an ace, jack or joker, a drop plays as soon as you finish the required choices.
 - Play two or more cards of the same rank together. Tap a legal first card, then add cards marked **+**. Tap again to deselect. Drag any selected card to the pile or use **Play cards**. The last card becomes the top card. Effects add up, so three 2s attack for six cards.
 - Draw one instead and play just that card or pass. A mismatch ends the turn automatically.
-- Twos and threes build a draw attack. K♥ adds five against the next player and K♠ targets the previous player. After a response, play continues clockwise from the responder. Fours stack skipped turns. Aces choose a suit, jacks request a rank, and queens are wild outside active effects.
+- Twos and threes build a draw attack. K♥ adds five against the next player and K♠ adds five against the previous player. Counter either attacking king with a 2 or 3 of its suit, or play K♠ (including a joker declared as K♠) to send the full attack plus five backwards. For example, K♥ followed by K♠ sends ten cards back to the attacker. Play resumes clockwise once the backwards attack ends.
+- Fours stack skipped turns. Aces choose a suit, jacks request a rank, and queens are wild outside active effects.
 - When drawing under attack, only the first card can save you. Play it immediately if it can defend. Against 3♥, a drawn 2♥ passes five cards on, K♥ passes eight, and an enabled Q♠ cancels the attack. A joker can represent any legal defense. If you decline or the first card cannot defend, take the remaining cards and end your turn. The first card counts toward the penalty.
 - Select **Makao!** before dropping or confirming a play that leaves one card. By default, missing the call carries no penalty.
 

@@ -153,7 +153,7 @@ export const makaoGuides = {
         ],
         [
           "K♥ and K♠",
-          "Hearts attacks the next player for five. Spades attacks the previous player for five. Counter with a 2 or 3 of that suit. The other kings are ordinary cards.",
+          "K♥ adds five for the next player. K♠ adds five for the previous player. Counter either king with K♠, a joker played as K♠, or a 2 or 3 of the attacking suit. K♣ and K♦ are ordinary cards.",
         ],
         [
           "Drawing under attack?",
@@ -226,7 +226,7 @@ export const makaoGuides = {
         ],
         [
           "K♥ i K♠",
-          "Kier atakuje następną osobę za pięć kart, a pik poprzednią. Atak można przebić dwójką lub trójką w tym samym kolorze. Pozostałe króle są zwykłymi kartami.",
+          "K♥ atakuje następną osobę za pięć kart, a K♠ poprzednią. Oba króle można przebić dwójką lub trójką w tym samym kolorze. Możesz też zagrać K♠ lub jokera jako K♠, by doliczyć pięć kart i skierować cały atak do poprzedniej osoby. K♣ i K♦ to zwykłe karty.",
         ],
         [
           "Dobierasz podczas ataku?",
