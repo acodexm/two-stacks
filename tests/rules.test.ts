@@ -213,6 +213,55 @@ for (const score of [-1, -2]) {
   });
 }
 
+test("all three players tied at -9 enter the tie-break, including the last finisher", () => {
+  const g = fixedGame(
+    [
+      [0, 13],
+      [1, 14],
+      [2, 15],
+    ],
+    [12, 25],
+  );
+  for (const player of g.players) player.score = -9;
+  for (let i = 0; i < 3; i++) nextPair(g);
+  assert.equal(g.phase, "tiebreak");
+  assert.deepEqual(g.contenders, [0, 1, 2]);
+  assert.deepEqual(
+    g.players.map((p) => p.hand.length),
+    [2, 2, 2],
+  );
+  checkPack(g);
+});
+
+test("matching a prior finisher's -9 in the second tie-break does not reopen qualification", () => {
+  const g = fixedGame(
+    [
+      [0, 13],
+      [1, 14],
+      [2, 15],
+    ],
+    [12, 25],
+  );
+  g.players[0].score = -9;
+  g.players[1].score = g.players[2].score = -8;
+  // Four fours keep the leaders tied. Then 4 → 6 → 10 → 9 → 8 costs 1 and 3.
+  const deal = [3, 16, 29, 42, 5, 9, 8, 7];
+  g.deck = [...g.deck.filter((c) => !deal.includes(c)), ...deal.reverse()];
+  for (let i = 0; i < 3; i++) nextPair(g);
+  for (let level = 1; level <= 2; level++) {
+    assert.equal(g.tiebreak, level);
+    assert.deepEqual(g.contenders, [1, 2]);
+    while (g.phase === "tiebreak" && g.tiebreak === level)
+      play(g, g.turn, [{ card: g.players[g.turn].hand[0], stack: 0 }]);
+  }
+  assert.deepEqual(
+    g.players.map((p) => p.score),
+    [-9, -9, -11],
+  );
+  assert.equal(g.winner, 1);
+  checkPack(g);
+});
+
 test("a tie deals only to tied leaders, earliest qualifying finisher leads and ties can repeat", () => {
   const g = fixedGame(
     [

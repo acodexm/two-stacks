@@ -112,7 +112,7 @@ test("animated solo game handles drag, undo, once-only draw, refresh, swap, end 
   expect(log.errors).toEqual([]);
 });
 
-test("a narrow touch screen can tap every card in an eight-card hand without WebGL", async ({
+test("a narrow touch screen can tap every card in an eight-card hand without canvas rendering", async ({
   browser,
   baseURL,
   browserName,
@@ -132,7 +132,7 @@ test("a narrow touch screen can tap every card in an eight-card hand without Web
         name: string,
         ...args: unknown[]
       ) {
-        if (name === "webgl2") return null;
+        if (name === "webgl2" || name === "2d") return null;
         return Reflect.apply(previous, this, [name, ...args]);
       };
     });
@@ -147,6 +147,9 @@ test("a narrow touch screen can tap every card in an eight-card hand without Web
     await expect(page.locator(".travelling")).toHaveCount(0);
     for (let i = 0; i < 8; i++) {
       const card = hand(page).nth(i);
+      const fallback = card.locator(".printed-card svg");
+      await expect(fallback).toBeVisible();
+      await expect(fallback.locator("text").nth(1)).toHaveText(/[♠♥♣♦]/);
       await card.tap();
       await expect(card).toHaveAttribute("aria-pressed", "true");
       await card.tap();

@@ -229,6 +229,62 @@ test("away status, temporary substitute, reconnection and permanent handoff", as
   await assert.rejects(req(sync(code, 2), 65000), /no longer/);
 });
 
+test("solo three-way -9 tie deals the human in and waits for their play", async () => {
+  const store = new MemoryStore();
+  const req = async (command: Command, now: number) =>
+    (await execute(store, commandSchema.parse(command), now, () => 0))!;
+  const { code } = await req({ ...create, mode: "solo", bots: 2 }, 0);
+  const game = store.entries.get(code)!.room.game!;
+  assert.equal(game.kind, "stacks");
+  game.turn = 1;
+  game.players.forEach((p, i) => {
+    p.score = -9;
+    const rank = (i + 2) % 3;
+    p.hand = [rank, rank + 13];
+  });
+  game.piles = [[12], [25]];
+  game.deck = Array.from({ length: 26 }, (_, i) => i + 26);
+  const poll = (now: number) => req(sync(code, 1), now);
+  await poll(3000);
+  let t = await poll(6000);
+  assert.equal(t.game?.turn, 0);
+  t = await req(
+    act(t, 1, {
+      type: "play",
+      plays: [
+        { card: 2, stack: 0 },
+        { card: 15, stack: 1 },
+      ],
+    }),
+    7000,
+  );
+  assert.equal(t.game?.kind, "stacks");
+  assert.deepEqual(t.game.contenders, [1, 2, 0]);
+  assert.equal(t.game.hand.length, 2);
+  assert.equal(t.game.phase, "tiebreak");
+  assert.deepEqual(t.game.events.at(-1), {
+    kind: "tie",
+    actor: 1,
+    level: 1,
+    score: -9,
+    players: [1, 2, 0],
+    id: t.game.sequence,
+  });
+  await poll(10000);
+  await poll(13000);
+  const waiting = await poll(90000);
+  assert.equal(waiting.game?.turn, 0);
+  assert.equal(waiting.botWait, null);
+  const played = await req(
+    act(waiting, 1, {
+      type: "play",
+      plays: [{ card: t.game.hand[0], stack: 0 }],
+    }),
+    91000,
+  );
+  assert.equal(played.game?.hand.length, 1);
+});
+
 test("solo rooms deal immediately, disallow joins and respect bot delay", async () => {
   const store = new MemoryStore();
   const rng = () => 0.9;

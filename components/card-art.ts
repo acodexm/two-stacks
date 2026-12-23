@@ -199,12 +199,16 @@ export function printCard(card: Print, showcase = false) {
   if (card !== "back") card = isJoker(card) ? FIRST_JOKER : face(card);
   const key = String(card) + (showcase ? "-large" : "");
   const cached = prints.get(key);
-  if (cached) return cached;
+  if (cached && !cached.getContext("2d")?.isContextLost?.()) return cached;
   const canvas = document.createElement("canvas");
   const size = showcase ? 550 : 325;
   canvas.width = size;
   canvas.height = (size * 7) / 5;
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  canvas.addEventListener("contextlost", () => {
+    if (prints.get(key) === canvas) prints.delete(key);
+  });
   ctx.scale(size / 500, size / 500);
   ctx.imageSmoothingQuality = "high";
   const paper = ctx.createLinearGradient(64, 0, 390, 700);

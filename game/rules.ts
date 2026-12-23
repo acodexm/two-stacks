@@ -28,7 +28,13 @@ export type Event =
     }
   | { kind: "lock"; actor: number }
   | RoundEvent
-  | { kind: "tie"; actor: number; level: number; players: number[] };
+  | {
+      kind: "tie";
+      actor: number;
+      level: number;
+      players: number[];
+      score?: number;
+    };
 
 export interface Player {
   hand: Card[];
@@ -130,25 +136,19 @@ export function draw(g: Game, seat: number, random: Random = gameRandom) {
 }
 
 function tryResolveHands(g: Game, random: Random) {
-  if (!g.finished.length) return false;
-  // Scores can only fall. A finished leader wins once nobody can even tie.
+  // Every current contender qualifies on score alone. Finish order only
+  // determines who starts, never who receives cards.
   const best = Math.max(...g.contenders.map((i) => g.players[i].score));
-  // Finish order belongs to the stage that just ended. The first tied
-  // finisher leads the next stage, then ordinary seating order resumes.
-  const leaders = g.finished.filter((i) => g.players[i].score === best);
-  if (
-    g.contenders.some(
-      (i) => g.players[i].hand.length && g.players[i].score === best,
-    )
-  )
-    return false;
+  const leaders = g.contenders.filter((i) => g.players[i].score === best);
+  if (leaders.some((i) => g.players[i].hand.length > 0)) return false;
   if (leaders.length === 1) {
     g.phase = "finished";
     g.winner = leaders[0];
     record(g, { kind: "win", actor: leaders[0] });
     return true;
   }
-  if (g.finished.length !== g.contenders.length) return false;
+  if (g.contenders.some((i) => g.players[i].hand.length > 0)) return false;
+  leaders.sort((a, b) => g.finished.indexOf(a) - g.finished.indexOf(b));
   g.phase = "tiebreak";
   g.tiebreak++;
   g.contenders = leaders;
@@ -161,6 +161,7 @@ function tryResolveHands(g: Game, random: Random) {
     kind: "tie",
     actor: g.turn,
     players: [...leaders],
+    score: best,
     level: g.tiebreak,
   });
   return true;

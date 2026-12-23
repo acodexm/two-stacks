@@ -1,5 +1,6 @@
 "use client";
 import { memo, useEffect, useRef } from "react";
+import { isJoker, isRed, rankText, suit } from "../game/cards";
 import { printCard, readyArt, type Print } from "./card-art";
 
 export const CardFace = memo(function CardFace({
@@ -12,31 +13,61 @@ export const CardFace = memo(function CardFace({
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
-    const paint = (printed: HTMLCanvasElement) => {
-      canvas.width = printed.width;
-      canvas.height = printed.height;
-      canvas.getContext("2d")!.drawImage(printed, 0, 0);
-    };
-    const initial = printCard(card, large);
-    paint(initial);
+    function paint() {
+      const ctx = canvas.getContext("2d");
+      if (!ctx || ctx.isContextLost?.()) return;
+      const printed = printCard(card, large);
+      ctx.drawImage(printed, 0, 0);
+    }
     let live = true;
+    paint();
+    canvas.addEventListener("contextrestored", paint);
     readyArt(card).then(() => {
-      if (!live) return;
-      const loaded = printCard(card, large);
-      if (loaded !== initial) paint(loaded);
+      if (live) paint();
     });
     return () => {
       live = false;
+      canvas.removeEventListener("contextrestored", paint);
     };
   }, [card, large]);
+  const size = large ? 550 : 325;
+  // Keep the card readable even when the browser discards canvas pixels.
   return (
-    <canvas
-      aria-hidden="true"
-      className="card-face"
-      ref={ref}
-      width={325}
-      height={455}
-    />
+    <span className="card-face printed-card" aria-hidden="true">
+      {card !== "back" && (
+        <svg
+          viewBox="0 0 500 700"
+          fill={isJoker(card) || isRed(card) ? "#b1242a" : "#161e1c"}
+          fontFamily="Georgia, serif"
+          fontWeight="bold"
+          textAnchor="middle"
+        >
+          {isJoker(card) ? (
+            <text x="250" y="370" fontSize="120">
+              Joker
+            </text>
+          ) : (
+            <>
+              <text x="75" y="110" fontSize="100">
+                {rankText(card)}
+              </text>
+              <text x="75" y="195" fontSize="86">
+                {["♠", "♥", "♣", "♦"][suit(card)]}
+              </text>
+              <text x="250" y="445" fontSize="260">
+                {rankText(card)}
+              </text>
+            </>
+          )}
+        </svg>
+      )}
+      <canvas
+        key={String(card)}
+        ref={ref}
+        width={size}
+        height={(size * 7) / 5}
+      />
+    </span>
   );
 });
 

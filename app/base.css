@@ -286,6 +286,17 @@ img {
   background-color: #fffae9;
   pointer-events: none;
 }
+.printed-card {
+  position: relative;
+  aspect-ratio: 5 / 7;
+}
+.printed-card > svg,
+.printed-card > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .back-print {
   position: relative;
   box-shadow: inset 0 0 1px 1px #c59d65;

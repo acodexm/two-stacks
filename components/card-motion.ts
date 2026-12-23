@@ -22,7 +22,7 @@ function copyPrint(id: Print) {
   el.width = art.width;
   el.height = art.height;
   el.className = "card-face";
-  el.getContext("2d")!.drawImage(art, 0, 0);
+  el.getContext("2d")?.drawImage(art, 0, 0);
   return el;
 }
 

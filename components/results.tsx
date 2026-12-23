@@ -85,7 +85,9 @@ function Entry({
   if (event.kind === "tie")
     return (
       <>
-        {t.logTie(event.level)} <b>{name}</b>.
+        {t.logTie(event.level)} <b>{name}</b>.{" "}
+        {event.players.map((i) => table.seats[i].name).join(", ")}
+        {event.score !== undefined && " · " + points(event.score) + " " + t.pts}
       </>
     );
   if (event.kind === "lock")
@@ -199,6 +201,10 @@ export function Result({
   }, [own, reduced]);
   if (!ready || game.winner === null) return null;
   const tie = game.kind === "stacks" ? game.tiebreak : 0;
+  const firstTie =
+    game.kind === "stacks"
+      ? game.events.find((e) => e.kind === "tie" && e.level === 1)
+      : undefined;
   const order = table.seats
     .map((s, i) => {
       const p = game.players[i];
@@ -272,7 +278,14 @@ export function Result({
                 <b>
                   {game.kind === "makao"
                     ? t.cardCount(s.count)
-                    : points(s.score) + " " + t.pts}
+                    : (s.stage &&
+                      firstTie?.kind === "tie" &&
+                      firstTie.score !== undefined
+                        ? points(firstTie.score) + " → "
+                        : "") +
+                      points(s.score) +
+                      " " +
+                      t.pts}
                 </b>
               </li>
             ))}
