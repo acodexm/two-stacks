@@ -54,11 +54,11 @@ export const guides: Record<Language, Guide> = {
     winning: [
       [
         "First out locks the deck.",
-        "Once a hand is empty, nobody can draw. Play on until every hand is empty. The score closest to zero wins.",
+        "Once a hand is empty, nobody can draw. You win as soon as your hand is empty and you have fewer penalties than everyone else still in the running.",
       ],
       [
         "Tied for the lead?",
-        "Only those players get two more cards each. The first of them to empty their hand goes first. Play one card per turn on either stack, with no draws. Finish all hands and repeat for tied leaders until one wins.",
+        "Only those players get two more cards each. The first of them to empty their hand goes first. Play one card per turn on either stack, with no draws. The same win rule applies. If all hands are empty and the lead is still tied, repeat.",
       ],
       [
         "Out of draw cards?",
@@ -119,11 +119,11 @@ export const guides: Record<Language, Guide> = {
     winning: [
       [
         "Pierwsza osoba bez kart blokuje talię.",
-        "Od tej chwili nikt nie dobiera kart. Grajcie, aż wszyscy pozbędą się kart. Rundę wygrywa osoba z wynikiem najbliższym zeru.",
+        "Od tej chwili nikt nie dobiera kart. Wygrywasz, gdy nie masz już kart i masz mniej punktów karnych niż każdy z pozostałych graczy w grze.",
       ],
       [
         "Remis na prowadzeniu?",
-        "Tylko liderzy dostają po dwie karty. Dogrywkę zaczyna osoba, która jako pierwsza z nich pozbyła się kart. W każdej turze zagraj jedną kartę na dowolny stos, bez dobierania. Jeśli po zagraniu wszystkich kart nadal jest remis, liderzy grają kolejną dogrywkę.",
+        "Tylko liderzy dostają po dwie karty. Dogrywkę zaczyna osoba, która jako pierwsza z nich pozbyła się kart. W każdej turze zagraj jedną kartę na dowolny stos, bez dobierania. Zasada wygranej pozostaje taka sama. Jeśli po zagraniu wszystkich kart nadal jest remis, liderzy grają kolejną dogrywkę.",
       ],
       [
         "Skończyła się talia?",

@@ -35,8 +35,8 @@ A drop plays a complete legal move immediately, after any required card choices.
 - Shuffle a 52-card deck without jokers, deal six private cards to each player and start two stacks face up.
 - Start at random or with the player carrying the most negative points. Play one card on each stack every turn. Optionally draw exactly two once before committing a turn.
 - Suits do not affect scoring. Count intervening ranks along the shorter arc of the rank circle with the ace between king and two. The score for 3 on 5 is −1. Fewest penalties wins.
-- Lock the draw pile at the first empty hand. Finish all hands. If the draw pile runs out, keep the visible stack tops and shuffle the remaining played cards.
-- Only tied leaders draw two each for a tie-break. The earliest finisher among them starts. Play one card on either stack per turn until empty and repeat for tied leaders if necessary.
+- Lock the draw pile at the first empty hand. End the round as soon as a player with an empty hand has fewer penalties than every other contender. If the draw pile runs out, keep the visible stack tops and shuffle the remaining played cards.
+- Only tied leaders draw two each for a tie-break. The earliest finisher among them starts. Play one card on either stack per turn and repeat for tied leaders if necessary.
 
 ### Makao
 

@@ -117,7 +117,7 @@ function Pile({
 }
 
 function guideText(draft: Draft, g: GameView, me: number, t: GameText) {
-  if (g.phase === "finished") return t.handsEmpty;
+  if (g.phase === "finished") return t.roundEnded;
   if (g.turn !== me) {
     if (g.tiebreak > 0 && !g.contenders.includes(me)) return t.watchTie;
     if (!g.hand.length) return t.othersFinishing;

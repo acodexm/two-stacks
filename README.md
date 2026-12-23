@@ -41,7 +41,7 @@ The launcher listens on a private IPv4 address on port 8788. Set `TABLE_HOST` to
 2. The first deal of a match has a random starter. In later rounds the player with the most negative score from the previous round starts. Tied starters are chosen at random. Each round starts at zero.
 3. On your turn you may select **Draw 2** once. Drawing is final. Choose any two cards from your hand, including either or both new cards, and put one on each stack.
 4. Drag a card onto each stack. The drop that fills the second stack plays both cards immediately. In a tie-break a single drop plays the card. To preview the score, tap a card and a stack in either order or tap two cards to place them left to right. You can take cards back, swap stacks or undo before choosing **Play cards**.
-5. The first empty hand locks the deck. Players with cards keep playing until all hands are empty. If the stock runs out, keep the visible top of each stack and shuffle the buried cards into a new draw pile.
+5. The first empty hand locks the deck. After each play, including in tie-breaks, a player with an empty hand wins immediately if they have fewer penalties than every other contender. If the stock runs out, keep the visible top of each stack and shuffle the buried cards into a new draw pile.
 6. The score closest to zero wins. If leaders tie, only those players receive two new cards each. The first of them to have emptied their hand leads. Play one card per turn on either stack, without drawing. Keep the scores and repeat for tied leaders until one wins.
 
 ### Scoring

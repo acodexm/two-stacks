@@ -265,10 +265,7 @@ function messages(language: Language) {
     hand: text("Your hand", "Twoje karty"),
     drawnCard: text(", drawn", ", dobrana"),
     fresh: text("New", "Nowa"),
-    handsEmpty: text(
-      "All hands are empty.",
-      "Wszyscy zagrali już swoje karty.",
-    ),
+    roundEnded: text("Round complete.", "Koniec rundy."),
     watchTie: text(
       "The tied leaders play one card at a time.",
       "Liderzy grają po jednej karcie.",

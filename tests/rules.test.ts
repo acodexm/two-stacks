@@ -110,8 +110,9 @@ test("reject invalid turns atomically, even when the first card was legal", () =
   assert.deepEqual(g, before);
 });
 
-test("lock at the first empty hand, skip empty seats, play all remaining cards", () => {
+test("lock at the first empty hand, skip empty seats, keep playing while the last player leads", () => {
   const g = startGame([-1, 0, 0], random());
+  g.players[0].score = g.players[2].score = -100;
   for (let t = 0; t < 2; t++) {
     nextPair(g);
     draw(g, 1);
@@ -166,6 +167,50 @@ function fixedGame(hands: Card[][], tops: Pair<number>) {
   );
   checkPack(g);
   return g;
+}
+
+test("an empty hand with a strict lead wins immediately", () => {
+  const g = fixedGame(
+    [
+      [0, 13],
+      [1, 14],
+      [2, 15],
+    ],
+    [12, 25],
+  );
+  g.players[0].score = -2;
+  g.players[1].score = -3;
+  g.players[2].score = -4;
+  nextPair(g);
+  assert.equal(g.phase, "finished");
+  assert.equal(g.winner, 0);
+  assert.deepEqual(g.finished, [0]);
+  assert.deepEqual(
+    g.events.map((e) => e.kind),
+    ["play", "lock", "win"],
+  );
+  checkPack(g);
+});
+
+for (const score of [-1, -2]) {
+  test(`an opponent at ${score} can still catch or beat a finisher at -2`, () => {
+    const g = fixedGame(
+      [
+        [0, 13],
+        [6, 19, 1, 14],
+      ],
+      [12, 25],
+    );
+    g.players[0].score = -2;
+    g.players[1].score = score;
+    nextPair(g);
+    assert.equal(g.phase, "play");
+    assert.equal(g.turn, 1);
+    nextPair(g);
+    assert.equal(g.winner, 0);
+    assert.equal(g.players[1].hand.length, 2);
+    checkPack(g);
+  });
 }
 
 test("a tie deals only to tied leaders, earliest qualifying finisher leads and ties can repeat", () => {
@@ -262,11 +307,10 @@ test("seeded bot matches from 2 to 6 players terminate with all 52 cards account
         else play(g, g.turn, move.plays, rng);
         checkPack(g);
       }
-      assert.ok(g.players.every((p) => p.hand.length === 0));
       assert.ok(g.winner !== null && g.contenders.includes(g.winner));
-      assert.equal(
-        g.players[g.winner].score,
-        Math.max(...g.contenders.map((i) => g.players[i].score)),
-      );
+      const winner = g.players[g.winner];
+      assert.equal(winner.hand.length, 0);
+      for (const i of g.contenders)
+        if (i !== g.winner) assert.ok(g.players[i].score < winner.score);
     }
 });
