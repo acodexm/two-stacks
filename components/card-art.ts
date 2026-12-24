@@ -17,7 +17,6 @@ let art: Atlas | undefined;
 let loading: Promise<void> | undefined;
 let joker: HTMLImageElement | undefined;
 let loadingJoker: Promise<void> | undefined;
-const prints = new Map<string, HTMLCanvasElement>();
 function load(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
@@ -31,7 +30,6 @@ export function readyArt(card?: Print) {
     loadingJoker ??= load("/art/joker.webp")
       .then((image) => {
         joker = image;
-        prints.delete(String(FIRST_JOKER));
       })
       .catch(() => {
         loadingJoker = undefined;
@@ -42,7 +40,6 @@ export function readyArt(card?: Print) {
     loading = Promise.all([load("/art/courts.webp"), load("/art/back.webp")])
       .then(([courts, back]) => {
         art = { courts, back };
-        prints.clear();
       })
       .catch(() => {
         loading = undefined;
@@ -196,20 +193,34 @@ function jokerFront(ctx: Pen) {
 }
 
 export function printCard(card: Print, showcase = false) {
-  if (card !== "back") card = isJoker(card) ? FIRST_JOKER : face(card);
-  const key = String(card) + (showcase ? "-large" : "");
-  const cached = prints.get(key);
-  if (cached && !cached.getContext("2d")?.isContextLost?.()) return cached;
   const canvas = document.createElement("canvas");
   const size = showcase ? 550 : 325;
   canvas.width = size;
   canvas.height = (size * 7) / 5;
+  paintCard(canvas, card, showcase);
+  return canvas;
+}
+
+// Paint directly into the destination. Keeping a second canvas for every
+// face seen during a match can retain a whole deck of backing stores.
+export function paintCard(
+  canvas: HTMLCanvasElement,
+  card: Print,
+  showcase = false,
+) {
   const ctx = canvas.getContext("2d");
-  if (!ctx) return canvas;
-  canvas.addEventListener("contextlost", () => {
-    if (prints.get(key) === canvas) prints.delete(key);
-  });
-  ctx.scale(size / 500, size / 500);
+  if (!ctx || ctx.isContextLost?.()) return;
+  if (card !== "back") card = isJoker(card) ? FIRST_JOKER : face(card);
+  ctx.save();
+  try {
+    ctx.scale(canvas.width / 500, canvas.height / 700);
+    drawPrint(ctx, card, showcase);
+  } finally {
+    ctx.restore();
+  }
+}
+
+function drawPrint(ctx: Pen, card: Print, showcase: boolean) {
   ctx.imageSmoothingQuality = "high";
   const paper = ctx.createLinearGradient(64, 0, 390, 700);
   paper.addColorStop(0, "#fffdf3");
@@ -231,6 +242,4 @@ export function printCard(card: Print, showcase = false) {
     if (art) ctx.drawImage(art.back, 17, 17, 466, 666);
   } else if (isJoker(card)) jokerFront(ctx);
   else cardFront(ctx, card, showcase);
-  prints.set(key, canvas);
-  return canvas;
 }

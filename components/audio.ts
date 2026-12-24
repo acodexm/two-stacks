@@ -65,6 +65,14 @@ function paper(when: number, length: number, pitch: number) {
 }
 
 export function sound(cue: Cue) {
+  try {
+    playCue(cue);
+  } catch {
+    // An interrupted audio session must not abort a table update.
+  }
+}
+
+function playCue(cue: Cue) {
   if (muted || !context || context.state !== "running") return;
   const now = context.currentTime;
   switch (cue) {

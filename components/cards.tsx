@@ -1,7 +1,7 @@
 "use client";
 import { memo, useEffect, useRef } from "react";
 import { isJoker, isRed, rankText, suit } from "../game/cards";
-import { printCard, readyArt, type Print } from "./card-art";
+import { paintCard, readyArt, type Print } from "./card-art";
 
 export const CardFace = memo(function CardFace({
   card,
@@ -14,13 +14,15 @@ export const CardFace = memo(function CardFace({
   useEffect(() => {
     const canvas = ref.current!;
     function paint() {
-      const ctx = canvas.getContext("2d");
-      if (!ctx || ctx.isContextLost?.()) return;
-      const printed = printCard(card, large);
-      ctx.drawImage(printed, 0, 0);
+      try {
+        paintCard(canvas, card, large);
+        canvas.hidden = false;
+      } catch {
+        // A failed paint can leave opaque paper covering the SVG fallback.
+        canvas.hidden = true;
+      }
     }
     let live = true;
-    paint();
     canvas.addEventListener("contextrestored", paint);
     readyArt(card).then(() => {
       if (live) paint();

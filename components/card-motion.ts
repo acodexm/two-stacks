@@ -16,13 +16,9 @@ export function pose(element: HTMLElement): Pose {
     angle: Number(element.dataset.angle ?? 0),
   };
 }
-function copyPrint(id: Print) {
-  const art = printCard(id);
-  const el = document.createElement("canvas");
-  el.width = art.width;
-  el.height = art.height;
+function flightPrint(id: Print) {
+  const el = printCard(id);
   el.className = "card-face";
-  el.getContext("2d")?.drawImage(art, 0, 0);
   return el;
 }
 
@@ -43,8 +39,8 @@ function fly(
   node.className = "travelling";
   node.setAttribute("aria-hidden", "true");
   node.style.width = end.w + "px";
-  node.appendChild(copyPrint(card));
-  if (flip) node.appendChild(copyPrint(back));
+  node.appendChild(flightPrint(card));
+  if (flip) node.appendChild(flightPrint(back));
   document.body.appendChild(node);
   const scale = start.w / end.w;
   const dx = end.x - start.x,
@@ -101,11 +97,14 @@ function fly(
   });
   let under: HTMLCanvasElement | undefined;
   if (oldTop !== undefined && reveal?.parentElement) {
-    under = copyPrint(oldTop);
+    under = flightPrint(oldTop);
     under.classList.add("prior-top");
     reveal.parentElement.appendChild(under);
   }
   function clean() {
+    // Release temporary pixel buffers without waiting for garbage collection.
+    for (const canvas of node.querySelectorAll("canvas")) canvas.width = 0;
+    if (under) under.width = 0;
     node.remove();
     hidden?.cancel();
     under?.remove();
@@ -222,6 +221,9 @@ export function useCardMotion(
     for (const event of events) {
       if (event.kind === "draw") {
         sound("shuffle");
+        // On iOS, let the hand reflow directly. Avoid compositing extra
+        // front/back canvases over a hand that is changing size.
+        if (reduced || /iPhone|iPad|iPod/.test(navigator.userAgent)) continue;
         const amount = "count" in event ? event.count : 2;
         if (amount > 1) react(event.actor, false);
         if (event.actor === me) {
