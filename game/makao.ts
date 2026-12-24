@@ -171,7 +171,7 @@ export function attackValue(card: Card) {
   return r === 1 || r === 2 ? r + 1 : 0;
 }
 
-/** Check the first declared face. Further cards in a set only match its rank. */
+/** Check the first declared face against the pile. */
 export function canLead({ top, effect, queenBlocks }: Position, card: Card) {
   const r = rank(card);
   if (effect?.kind === "attack") {
@@ -199,6 +199,18 @@ export function canLead({ top, effect, queenBlocks }: Position, card: Card) {
 export function canPlayCard(game: MakaoView, card: Card) {
   if (game.drew && game.hand.at(-1) !== card) return false;
   return isJoker(card) || canLead(game, face(card));
+}
+
+export function canPlaySet(game: Pick<MakaoGame, "drew" | "effect">) {
+  return !game.drew || game.effect?.kind === "attack";
+}
+
+export function canStack(previous: Card, next: Card) {
+  if (rank(previous) !== rank(next)) return false;
+  // An ordinary king can precede an attacking king, but cannot cover it.
+  return (
+    rank(previous) !== 12 || !attackValue(previous) || attackValue(next) > 0
+  );
 }
 
 export function canDrawMakao(game: MakaoView) {
@@ -297,7 +309,10 @@ function validatePlay(g: MakaoGame, play: MakaoPlay) {
     cards.some(({ card }) => !hand.includes(card))
   )
     throw new RuleError("Choose distinct cards from your hand.");
-  if (g.drew && (cards.length !== 1 || cards[0].card !== hand.at(-1)))
+  if (
+    (g.drew && cards[0].card !== hand.at(-1)) ||
+    (cards.length > 1 && !canPlaySet(g))
+  )
     throw new RuleError("Play the card you drew or pass.");
   if (
     cards.some(({ card, as }) =>
@@ -309,7 +324,12 @@ function validatePlay(g: MakaoGame, play: MakaoPlay) {
     throw new RuleError("Choose a face for each joker only.");
   const first = playedFace(cards[0]);
   const r = rank(first);
-  if (!canLead(g, first) || cards.some((c) => rank(playedFace(c)) !== r))
+  if (
+    !canLead(g, first) ||
+    cards.some(
+      (c, i) => i > 0 && !canStack(playedFace(cards[i - 1]), playedFace(c)),
+    )
+  )
     throw new RuleError("Those cards do not match the current play.");
   if (
     r === 0

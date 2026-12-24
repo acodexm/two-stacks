@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Undo2 } from "lucide-react";
 import {
+  face,
   FIRST_JOKER,
   isJoker,
   rank,
@@ -12,6 +13,8 @@ import {
   canDrawMakao,
   canLead,
   canPlayCard,
+  canPlaySet,
+  canStack,
   effectAfter,
   playedFace,
   type MakaoCard,
@@ -126,18 +129,21 @@ export function MakaoBoard(props: BoardProps<MakaoView>) {
   const missed = game.missed;
   const showStop = mine && game.stopMakao && missed !== null && playable;
   const stop = showStop && draft.stop;
-  const firstRank = count ? rank(playedFace(cards[0])) : null;
+  const last = count ? playedFace(cards[count - 1]) : null;
   const selected = cards.map((p) => p.card);
   const stackable = new Set(
-    game.drew || firstRank === null
+    !canPlaySet(game) || last === null
       ? []
       : game.hand.filter(
-          (c) => !selected.includes(c) && (isJoker(c) || rank(c) === firstRank),
+          (c) =>
+            !selected.includes(c) && (isJoker(c) || canStack(last, face(c))),
         ),
   );
   const canAdd = stackable.size > 0;
   const available = (c: Card) =>
-    selected.includes(c) || stackable.has(c) || canPlayCard(game, c);
+    selected.includes(c) ||
+    stackable.has(c) ||
+    ((last === null || rank(c) !== rank(last)) && canPlayCard(game, c));
   function proposal(next: Selection): MakaoPlay | null {
     if (next.pending || !next.cards.length) return null;
     return {
@@ -174,16 +180,15 @@ export function MakaoBoard(props: BoardProps<MakaoView>) {
     };
     setSelection(next);
     const action = proposal(next);
-    if (dropped && action) return client.act(action);
+    // Let the player call before a drop can incur a missed-call penalty.
+    const needsCall =
+      game.stopMakao && game.hand.length - chosen.length === 1 && !next.call;
+    if (dropped && action && !needsCall) return client.act(action);
   }
 
   const play = proposal(draft);
   const ready = !!play;
-  // A drop can add the penultimate card to a stack and play it immediately.
-  const showCall =
-    mine &&
-    ((ready && left === 1) ||
-      (left === 2 && (count === 0 ? playable : canAdd)));
+  const showCall = mine && ready && left === 1;
 
   function pick(card: Card, dropped = false) {
     if (disabled || pending || !available(card)) return;
@@ -191,7 +196,11 @@ export function MakaoBoard(props: BoardProps<MakaoView>) {
     if (!selected.includes(card)) return select({ card }, dropped);
     if (dropped) return play ? client.act(play) : undefined;
     const remaining = cards.filter((p) => p.card !== card);
-    if (remaining.length && canLead(game, playedFace(remaining[0])))
+    if (
+      remaining.length &&
+      (!game.drew || card !== game.hand.at(-1)) &&
+      canLead(game, playedFace(remaining[0]))
+    )
       setSelection({ ...draft, cards: remaining, call: false });
     else setSelection({ ...empty, stop });
   }
@@ -218,8 +227,7 @@ export function MakaoBoard(props: BoardProps<MakaoView>) {
       return m.requirements(game.effect, game.top) || t.waitTurn;
     }
     if (defending && !count) return m.drawnDefense;
-    if (game.stopMakao && showCall && !call && (left === 1 || !count))
-      return m.lastCard;
+    if (game.stopMakao && showCall && !call) return m.lastCard;
     if (showStop && !stop) return m.missed(table.seats[missed].name);
     if (!ready) return advice(game, playable, t);
     if (left === 0 && count > 1) return m.finish;
@@ -328,7 +336,11 @@ export function MakaoBoard(props: BoardProps<MakaoView>) {
         <MakaoPicker
           key={pending.play.as ?? pending.play.card}
           pending={pending.play}
-          allowed={(c) => (canAdd ? rank(c) === firstRank : canLead(game, c))}
+          allowed={(c) =>
+            last !== null && stackable.has(pending.play.card)
+              ? canStack(last, c)
+              : canLead(game, c)
+          }
           select={(p, choice) => select(p, pending.dropped, choice)}
           cancel={() => setSelection({ ...draft, pending: undefined })}
         />

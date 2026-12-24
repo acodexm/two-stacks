@@ -184,12 +184,13 @@ test("bots can call Makao on a pair and finish with more than four matching card
 });
 
 test("a voluntary draw can only be followed by the new matching card or a pass", () => {
-  const g = deal("6C", "8C 7H", "4C 9C");
+  const g = deal("6C", "8C 6D", "4C 9C");
   putOnDeck(g, "6H");
   draw(g);
   assert.ok(g.drew && g.turn === 0);
   assert.throws(() => draw(g));
   assert.throws(() => play(g, "8C"));
+  assert.throws(() => play(g, "6H 6D"), /card you drew/);
   assert.deepEqual(viewMakao(g, 1).events, [
     { id: 1, kind: "draw", actor: 0, count: 1, penalty: false },
   ]);
@@ -254,6 +255,31 @@ test("a failed first defense draws the entire attack once, even if the second ca
   }
 });
 
+test("a rescue must lead and can take matching cards and jokers with it", () => {
+  const g = deal("6H", "3H 9D", "2S 2C *0 8D");
+  play(g, "3H");
+  putOnDeck(g, "2H");
+  draw(g);
+  assert.throws(() => play(g, "2S 2H"), /card you drew/);
+  assert.throws(() => play(g, "2H 8D"), /match/);
+  assert.throws(() => play(g, "2H 2C", { call: true }), /one card/);
+  play(g, "2H 2S *0=2D 2C", { call: true });
+  assert.deepEqual(g.effect, { kind: "attack", count: 11, source: id("2C") });
+  assert.deepEqual(g.players[1].hand, list("8D"));
+  checkCards(g, 1, true);
+});
+
+test("a bot can go out by combining a drawn joker with its threes", () => {
+  const g = deal("6H", "2H 9D", "3S 3C");
+  play(g, "2H");
+  putOnDeck(g, "*0");
+  draw(g);
+  moveMakao(g, 1, chooseMakaoMove(viewMakao(g, 1), "clever"));
+  assert.equal(g.winner, 1);
+  assert.deepEqual(g.effect, { kind: "attack", count: 11, source: id("3C") });
+  checkCards(g, 1, true);
+});
+
 test("declining a drawn defense takes only the balance of a stacked attack", () => {
   const g = deal("6H", "2H 3S 3C", "3H 9D");
   g.stopMakao = true;
@@ -266,8 +292,7 @@ test("declining a drawn defense takes only the balance of a stacked attack", () 
   const pending = structuredClone(g);
   assert.throws(() => draw(g), /cannot draw/);
   assert.throws(() => play(g, "3S"), /card you drew/);
-  assert.throws(() => play(g, "3D 3S"), /card you drew/);
-  assert.throws(() => play(g, "3D 3S 3C"), /card you drew/);
+  assert.throws(() => play(g, "3S 3D"), /card you drew/);
   assert.deepEqual(g, pending);
   pass(g);
   assert.equal(g.missed, null);
@@ -323,6 +348,20 @@ test("attacks accumulate by rank and suit, including a suited 3 on an attacking 
   assert.equal(plain.effect, null);
   play(plain, "KD");
   assert.equal(plain.effect, null);
+});
+
+test("ordinary kings cannot cover an attacking king within a set or in defense", () => {
+  for (const king of ["KH", "KS"]) {
+    const g = deal("QH", king + " KC KD *0 8D", "7S *1");
+    for (const cover of ["KC", "KD", "*0=KC", "*0=KD"])
+      assert.throws(() => play(g, king + " " + cover), /match/);
+    assert.throws(() => play(g, "KC *0=" + king + " KD"), /match/);
+    play(g, "KC KD " + king);
+    assert.deepEqual(g.effect, { kind: "attack", count: 5, source: id(king) });
+    assert.throws(() => play(g, "*1=KD"), /match/);
+    assert.throws(() => play(g, "*1=KC"), /match/);
+    checkCards(g, 1, true);
+  }
 });
 
 test("K♠ counters K♥ and a joker as K♠ can keep the attack going backwards", () => {

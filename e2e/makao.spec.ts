@@ -308,6 +308,7 @@ test("a joker, an attack, safe queen, requests, calls and a win in one hand", as
   await button(page, "8").click();
   await expect(hand(page)).toHaveCount(2);
   await expect(byCard(page, 0)).toBeDisabled();
+  await byCard(page, 7).click();
   await button(page, "Makao!").click();
   await byCard(page, 7).dragTo(page.locator(".makao-pile"));
   await expect(button(page, "Stop Makao!")).toBeVisible();
@@ -325,6 +326,84 @@ test("a joker, an attack, safe queen, requests, calls and a win in one hand", as
   await expect(history).not.toContainText("closest to zero");
   expect(watched.view().game?.players[1].count).toBe(6);
   expect(watched.errors).toEqual([]);
+});
+
+test("a queen and a different card only offer Makao after selecting one", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [11, 4],
+      [6, 9],
+    ],
+    19,
+    [],
+    { stopMakao: true },
+  );
+  const call = button(page, "Makao!");
+  await expect(call).toHaveCount(0);
+  await expect(page.locator(".turn-info")).not.toContainText("Call Makao");
+  await byCard(page, 11).click();
+  await expect(call).toBeVisible();
+  await expect(byCard(page, 4)).toBeDisabled();
+  await byCard(page, 11).click();
+  await expect(call).toHaveCount(0);
+});
+
+test("an attacking king disables ordinary kings and their joker declarations", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [25, 38, 51, 104],
+      [6, 9],
+    ],
+    19,
+    [],
+  );
+  await byCard(page, 25).click();
+  await expect(byCard(page, 38)).toBeDisabled();
+  await expect(byCard(page, 51)).toBeDisabled();
+  await byCard(page, 104).click();
+  await expect(button(page, "Clubs")).toBeDisabled();
+  await expect(button(page, "Diamonds")).toBeDisabled();
+  await button(page, "Spades").click();
+  await expect(commit(page)).toContainText("+10");
+});
+
+test("a drawn defense unlocks matching cards only while selected", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fixture(
+    page,
+    [
+      [18, 1, 7],
+      [15, 9, 10],
+    ],
+    19,
+    [15],
+    { draws: [14] },
+  );
+  await byCard(page, 18).dragTo(page.locator(".makao-pile"));
+  await page.locator(".stock").click();
+  await expect(byCard(page, 1)).toBeDisabled();
+  await byCard(page, 14).click();
+  await byCard(page, 1).click();
+  await expect(button(page, "Makao!")).toBeVisible();
+  await byCard(page, 14).click();
+  await expect(byCard(page, 1)).toBeDisabled();
+  await expect(button(page, "Makao!")).toHaveCount(0);
+  await byCard(page, 14).click();
+  await byCard(page, 1).click();
+  await commit(page).click();
+  await expect(page.locator(".makao-pile")).toHaveAccessibleName(
+    "+7, 2 of spades",
+  );
 });
 
 test("a drawn 2♥ can defend a 3♥ after a refresh and passes five on with a drop", async ({
@@ -440,10 +519,12 @@ test("a player can decline a first-card defense and draw just the remaining card
     { stopMakao: true, draws: [25] },
   );
   await byCard(page, 14).dragTo(page.locator(".makao-pile"));
+  await commit(page).click();
   await expect(commit(page)).toHaveText("Draw 5");
   await page.locator(".stock").click();
   await expect(commit(page)).toHaveText("Draw 4 more");
-  for (const label of ["Makao!", "Stop Makao!", "Draw 4 more"]) {
+  await expect(button(page, "Makao!")).toHaveCount(0);
+  for (const label of ["Stop Makao!", "Draw 4 more"]) {
     await expect(button(page, label)).toBeInViewport({ ratio: 1 });
   }
   await byCard(page, 25).click();
@@ -453,7 +534,7 @@ test("a player can decline a first-card defense and draw just the remaining card
   await button(page, "How to play").click();
   await page.locator(".guide").getByLabel("Language").selectOption("pl");
   await button(page, "Zamknij").click();
-  for (const label of ["Makao!", "Stop Makao!", "Dobierz jeszcze 4"]) {
+  for (const label of ["Stop Makao!", "Dobierz jeszcze 4"]) {
     await expect(button(page, label)).toBeInViewport({ ratio: 1 });
   }
   await commit(page).click();
@@ -615,7 +696,7 @@ test("tapping three twos previews +6, updates the order on removal and commits o
   expect(watched.errors).toEqual([]);
 });
 
-test("a player can call Makao and drop a second matching card to play the pair", async ({
+test("dropping a second matching card leaves time to call Makao on the pair", async ({
   page,
 }) => {
   const watched = watch(page);
@@ -631,8 +712,10 @@ test("a player can call Makao and drop a second matching card to play the pair",
     { stopMakao: true },
   );
   await byCard(page, 17).click();
-  await button(page, "Makao!").click();
+  await expect(button(page, "Makao!")).toHaveCount(0);
   await byCard(page, 4).dragTo(page.locator(".makao-pile"));
+  await button(page, "Makao!").click();
+  await commit(page).click();
   await expect(hand(page)).toHaveCount(1);
   await expect(page.locator(".my-row .callout")).toHaveText("Makao!");
   expect(watched.view().game?.events).toMatchObject([
@@ -700,6 +783,8 @@ test("a missed call is harmless by default and dropping a third card plays the w
   await byCard(page, 4).click();
   await expect(commit(page)).toBeEnabled();
   await expect(page.locator(".turn-info")).toContainText("2 cards selected");
+  await expect(button(page, "Makao!")).toHaveCount(0);
+  await byCard(page, 30).click();
   await button(page, "Makao!").click();
   await byCard(page, 30).dragTo(target);
   await expect(hand(page)).toHaveCount(1);

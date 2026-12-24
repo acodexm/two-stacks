@@ -153,11 +153,11 @@ export const makaoGuides = {
         ],
         [
           "K♥ and K♠",
-          "K♥ adds five for the next player. K♠ adds five for the previous player. Counter either king with K♠, a joker played as K♠, or a 2 or 3 of the attacking suit. K♣ and K♦ are ordinary cards.",
+          "K♥ adds five for the next player. K♠ adds five for the previous player. Counter either king with K♠, a joker played as K♠, or a 2 or 3 of the attacking suit. K♣ and K♦ cannot go on top of an attacking king, even in a set.",
         ],
         [
           "Drawing under attack?",
-          "Only the first card can save you. Play it immediately if it can defend. For example, a 2♥ drawn against a 3♥ passes five cards on. If you can’t defend or choose not to, draw the rest and end your turn.",
+          "Only the first card can save you. If it can defend, select it first. You can add cards of the same rank. Against 3♥, a drawn 2♥ plus another 2 passes on seven. If you can’t defend or choose not to, draw the rest and end your turn.",
         ],
         [
           "4",
@@ -176,7 +176,7 @@ export const makaoGuides = {
       [
         [
           "One card left?",
-          "Choose Makao! before dropping or confirming the card that leaves you with one. There’s no penalty unless the host enables Stop Makao.",
+          "Select the cards you want to play. If that leaves one card, choose Makao! before you play. With Stop Makao on, dropping those cards gives you time to call before you confirm.",
         ],
         [
           "Optional Stop Makao",
@@ -226,11 +226,11 @@ export const makaoGuides = {
         ],
         [
           "K♥ i K♠",
-          "K♥ atakuje następną osobę za pięć kart, a K♠ poprzednią. Oba króle można przebić dwójką lub trójką w tym samym kolorze. Możesz też zagrać K♠ lub jokera jako K♠, by doliczyć pięć kart i skierować cały atak do poprzedniej osoby. K♣ i K♦ to zwykłe karty.",
+          "K♥ atakuje następną osobę za pięć kart, a K♠ poprzednią. Oba króle można przebić dwójką lub trójką w tym samym kolorze. Możesz też zagrać K♠ lub jokera jako K♠, by doliczyć pięć kart i skierować cały atak do poprzedniej osoby. Na atakującego króla nie można położyć K♣ ani K♦, nawet w jednym zagraniu.",
         ],
         [
           "Dobierasz podczas ataku?",
-          "Tylko pierwsza dobrana karta może Cię uratować. Jeśli pozwala się obronić, możesz ją od razu zagrać. Na przykład 2♥ dobrana po 3♥ przekazuje dalej atak za pięć kart. Jeśli nie możesz lub nie chcesz się bronić, dobierasz resztę i kończysz turę.",
+          "Tylko pierwsza dobrana karta może Cię uratować. Jeśli pozwala się obronić, zaznacz ją jako pierwszą. Możesz dołożyć karty tej samej wartości. Po 3♥ dobrana 2♥ i jeszcze jedna dwójka dają atak za siedem kart. Jeśli nie możesz lub nie chcesz się bronić, dobierasz resztę i kończysz turę.",
         ],
         [
           "4",
@@ -249,7 +249,7 @@ export const makaoGuides = {
       [
         [
           "Zostanie Ci jedna karta?",
-          "Wybierz Makao! przed upuszczeniem karty na stos lub zatwierdzeniem ruchu, po którym zostanie Ci jedna karta. Kara za brak zgłoszenia obowiązuje tylko przy włączonej opcji Stop Makao.",
+          "Zaznacz karty, które chcesz zagrać. Jeśli zostanie Ci jedna karta, wybierz Makao! przed zagraniem. Gdy obowiązuje Stop Makao, po przeciągnięciu kart na stos masz czas na zgłoszenie przed zatwierdzeniem ruchu.",
         ],
         [
           "Opcjonalne Stop Makao",

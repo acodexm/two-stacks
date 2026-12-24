@@ -1,9 +1,11 @@
 import type { Difficulty } from "./bot";
-import { isJoker, PACK_SIZE, rank, suit } from "./cards";
+import { face, isJoker, PACK_SIZE, rank, suit } from "./cards";
 import {
   attackValue,
   canLead,
   canPlayCard,
+  canPlaySet,
+  canStack,
   DEMANDS,
   FACES,
   packCount,
@@ -34,8 +36,11 @@ export function chooseMakaoMove(
     const card = playedFace(first);
     const r = rank(card);
     const cards = [first];
-    if (!game.drew) {
-      const matching = natural.filter((c) => rank(c) === r);
+    if (canPlaySet(game)) {
+      const matching = natural.filter((c) => canStack(card, face(c)));
+      // Play ordinary kings before attacking kings when both can join.
+      if (r === 12)
+        matching.sort((a, b) => attackValue(face(a)) - attackValue(face(b)));
       const finish = matching.length + wild.length === hand.length;
       // Avoid extending attacks when most of the pack is already in hands.
       if (finish || !crowded || !attackValue(card))
@@ -44,7 +49,8 @@ export function chooseMakaoMove(
       // Keep spare wilds for defense unless the whole hand can go out.
       if (finish)
         for (const other of wild)
-          if (other !== first.card) cards.push({ card: other, as: card });
+          if (other !== first.card)
+            cards.push({ card: other, as: playedFace(cards.at(-1)!) });
     }
     const last = playedFace(cards.at(-1)!);
     let value = cards.length * 10 + random();
